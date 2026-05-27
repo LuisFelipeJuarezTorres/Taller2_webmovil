@@ -1,0 +1,39 @@
+# Framework principal
+Django>=5.1
+djangorestframework>=3.15
+
+# Autenticación JWT
+djangorestframework-simplejwt>=5.3
+
+# CORS (permite que el frontend llame a la API)
+django-cors-headers>=4.3
+
+# Filtros en listados
+django-filter>=24.0
+
+# Conector PostgreSQL (psycopg3 — compatible con Python 3.14)
+psycopg[binary]>=3.1
+
+# Variables de entorno desde .env
+python-decouple>=3.8
+
+# Procesamiento de imágenes
+Pillow>=11.0
+
+# Almacenamiento de imágenes en Cloudinary
+cloudinary>=1.40
+django-cloudinary-storage>=0.3
+
+# Servidor de producción
+gunicorn>=22.0
+
+# Archivos estáticos en producción
+whitenoise>=6.7
+
+# Parseo de DATABASE_URL (Railway la provee como string completo)
+dj-database-url>=2.2
+
+# FastAPI (microservicio de IA — carpeta microservice/)
+fastapi>=0.115
+uvicorn>=0.32
+python-multipart>=0.0.12

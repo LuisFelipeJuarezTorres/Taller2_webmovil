@@ -1,0 +1,7 @@
+# Microservicio FastAPI — instalar en entorno separado si se desea
+# (o usar el venv del backend que ya los tiene instalados)
+fastapi>=0.115
+uvicorn>=0.32
+python-multipart>=0.0.12
+pydantic>=2.0
+httpx>=0.27        # cliente HTTP async para callback a Django

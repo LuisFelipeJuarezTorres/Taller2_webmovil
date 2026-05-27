@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mapa - Seleccionar Ubicación</title>
+
+    <script src = "https://cdn.tailwindcss.com" ></script>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed&display=swap" rel = "stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme:{
+                extend:{
+                    colors:{
+                        primary: "#0A2540",
+                        secondary: "#00B4D8",
+                        light: "#90E0EF"
+                    },
+                    fontFamily:{
+                        robotoCondensed:['Roboto Condensed', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+
+</head>
+
+<body class="bg-gray-100 font-robotoCondensed">
+    <div class="flex h-screen">
+
+        <aside class="w-64 bg-primary text-white flex flex-col">
+
+            <div class="p-6 text-2xl font-bold border-b border-gray-600">
+                Seguridad
+            </div>
+
+            <nav class="flex-1 p-4 space-y-2">
+                <a href="dashboard.html" class="block p-2 rounded hover:bg-secondary">📊 Dashboard</a>
+                <a href="reportes.html" class="block p-2 rounded hover:bg-secondary">⚠️ Reportar</a>
+                <a href="mapa.html" class="block p-2 rounded bg-secondary">🗺️ Mapa</a>
+            </nav>
+
+            <div class="p-4 border-t border-gray-600">
+                <button id="logout" class="w-full bg-red-500 py-2 rounded hover:bg-red-600 transition">
+                    Cerrar sesión
+                </button>
+            </div>
+        </aside>
+
+        <div class="flex-1 flex flex-col">
+            <header class="bg-white shadow p-4">
+                <h1 class="text-xl font-bold text-primary">
+                    Seleccionar Ubicación del Hallazgo
+                </h1>
+            </header>
+
+            <main class="p-6 flex justify-center items-center">
+                <div class="relative">
+                    <img id="mapaImagen"
+                    src="assets/images/mapa_mina.png"
+                    class="max-w-full rounded-lg shadow cursor-crosshair">
+
+                    <div id="marker" class="absolute w-4 h-4 bg-red-500 rounded-full hidden transform -translate-x-1/2 -translate-y-1/2">
+                    </div>
+                </div>
+            </main>
+
+            <div class="bg-white p-4 flex justify-between items-center">
+                <span id="coords" class="text-sm text-gray-600">
+                    Coordenadas: -
+                </span>
+
+                <button id="guardar"
+                class="bg-secondary text-white px-4 py-2 rounded hover:bg-cyan-600">
+                Guardar Ubicación
+                </button>
+            </div>
+        </div>
+
+    </div>
+<script src="js/api.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/mapa.js"></script>
+</body>
+
+</html>

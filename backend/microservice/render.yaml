@@ -1,0 +1,15 @@
+# Configuración de Render para el microservicio FastAPI
+# Subir este archivo junto con main.py y analyzer.py a un repositorio
+# y conectarlo en render.com → New Web Service
+
+services:
+  - type: web
+    name: seguridad-minera-ia
+    runtime: python
+    region: oregon        # elegir la más cercana disponible en free tier
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13"
