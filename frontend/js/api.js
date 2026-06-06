@@ -3,7 +3,7 @@
  * Todas las llamadas HTTP pasan por aquí.
  */
 
-const BASE_URL = "http://localhost:8000/api";
+const BASE_URL = "https://taller2webmovil-production.up.railway.app/api";
 
 // ── Gestión de sesión ─────────────────────────────────────────────────────────
 
