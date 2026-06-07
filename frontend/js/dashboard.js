@@ -124,19 +124,22 @@ function renderStatusChart(stats) {
     });
 }
 
-// ── Cargar lista de reportes recientes ────────────────────────────────────────
-async function loadRecentReports() {
+// ── Cargar lista de reportes (acepta filtros opcionales) ──────────────────────
+// filtros puede incluir: risk_level, status, created_after, created_before
+// (son los mismos parámetros que acepta el backend en /api/reports/?...)
+async function loadRecentReports(filtros = {}) {
     const lista = document.getElementById("listaDashboard");
     lista.innerHTML = '<p class="text-gray-400 text-sm">Cargando...</p>';
 
     try {
-        const data     = await apiGetReports({ ordering: "-created_at", page_size: 5 });
+        const params   = { ordering: "-created_at", page_size: 5, ...filtros };
+        const data     = await apiGetReports(params);
         const reportes = data.results ?? data;
 
         lista.innerHTML = "";
 
         if (reportes.length === 0) {
-            lista.innerHTML = '<p class="text-gray-400 text-sm">Sin reportes aún.</p>';
+            lista.innerHTML = '<p class="text-gray-400 text-sm">No hay reportes que coincidan con los filtros.</p>';
             return;
         }
 
@@ -147,6 +150,37 @@ async function loadRecentReports() {
         lista.innerHTML = '<p class="text-red-400 text-sm">Error al cargar reportes.</p>';
     }
 }
+
+// ── Leer los filtros seleccionados en el formulario y recargar la lista ───────
+function applyFilters() {
+    const filtros = {};
+
+    const riesgo = document.getElementById("filtroRiesgo")?.value;
+    const estado = document.getElementById("filtroEstado")?.value;
+    const desde  = document.getElementById("filtroDesde")?.value;
+    const hasta  = document.getElementById("filtroHasta")?.value;
+
+    // Solo se agrega el parámetro si el usuario eligió un valor
+    if (riesgo) filtros.risk_level     = riesgo;
+    if (estado) filtros.status         = estado;
+    if (desde)  filtros.created_after  = desde;   // formato YYYY-MM-DD (igual al input date)
+    if (hasta)  filtros.created_before = hasta;
+
+    loadRecentReports(filtros);
+}
+
+// ── Limpiar todos los filtros y volver a la lista sin filtrar ─────────────────
+function clearFilters() {
+    document.getElementById("filtroRiesgo").value = "";
+    document.getElementById("filtroEstado").value = "";
+    document.getElementById("filtroDesde").value  = "";
+    document.getElementById("filtroHasta").value  = "";
+
+    loadRecentReports();
+}
+
+document.getElementById("btnFiltrar")?.addEventListener("click", applyFilters);
+document.getElementById("btnLimpiarFiltros")?.addEventListener("click", clearFilters);
 
 // ── Construir tarjeta de reporte ──────────────────────────────────────────────
 function buildReportCard(r) {
@@ -162,7 +196,7 @@ function buildReportCard(r) {
     const descripcion = r.description?.slice(0, 70) ?? "Sin descripción";
 
     const div = document.createElement("div");
-    div.className = "flex justify-between items-center border-b pb-3 last:border-0";
+    div.className = "flex justify-between items-center border-b pb-3 last:border-0 cursor-pointer hover:bg-gray-50 rounded-lg px-2 transition";
     div.innerHTML = `
         <div class="flex-1 mr-4">
             <p class="font-semibold text-primary text-sm">${descripcion}…</p>
@@ -175,8 +209,110 @@ function buildReportCard(r) {
             ${riskLabel}
         </span>
     `;
+
+    // Al hacer clic en la tarjeta, se abre el modal con el detalle del reporte
+    div.addEventListener("click", () => openReportModal(r.id));
+
     return div;
 }
+
+// ── Modal de detalle / edición de reporte ─────────────────────────────────────
+
+const modal              = document.getElementById("modalReporte");
+const modalEdicionPanel  = document.getElementById("modalEdicionSupervisor");
+const modalMensaje       = document.getElementById("modalMensaje");
+
+let reporteActualId = null; // guarda el id del reporte que está abierto en el modal
+
+/** Abre el modal y carga el detalle completo del reporte desde la API */
+async function openReportModal(id) {
+    reporteActualId = id;
+    modalMensaje.textContent = "";
+
+    modal.classList.remove("hidden");
+    document.getElementById("modalDescripcion").textContent = "Cargando...";
+
+    try {
+        const r = await apiGetReport(id);
+        fillReportModal(r);
+    } catch (err) {
+        console.error("Error al cargar el detalle del reporte:", err);
+        document.getElementById("modalDescripcion").textContent = "No se pudo cargar el reporte.";
+    }
+}
+
+/** Llena el modal con los datos del reporte y muestra el panel de edición si es supervisor */
+function fillReportModal(r) {
+    const RISK_LABELS_LOCAL   = RISK_LABELS;
+    const STATUS_LABELS_LOCAL = STATUS_LABELS;
+
+    document.getElementById("modalDescripcion").textContent  = r.description ?? "Sin descripción";
+    document.getElementById("modalTrabajador").textContent   = r.worker_name ?? "Desconocido";
+    document.getElementById("modalUbicacion").textContent    = r.location_desc ?? "No especificada";
+    document.getElementById("modalFecha").textContent        = new Date(r.created_at).toLocaleString("es-CL");
+    document.getElementById("modalRiesgoActual").textContent = RISK_LABELS_LOCAL[r.risk_level]   ?? r.risk_level;
+    document.getElementById("modalEstadoActual").textContent = STATUS_LABELS_LOCAL[r.status]     ?? r.status;
+
+    const img = document.getElementById("modalImagen");
+    if (r.image) {
+        img.src = r.image;
+        img.classList.remove("hidden");
+    } else {
+        img.classList.add("hidden");
+    }
+
+    // Solo el supervisor ve el panel para cambiar estado/riesgo
+    if (user && user.role === "supervisor") {
+        modalEdicionPanel.classList.remove("hidden");
+        document.getElementById("modalSelectRiesgo").value = r.risk_level;
+        document.getElementById("modalSelectEstado").value = r.status;
+    } else {
+        modalEdicionPanel.classList.add("hidden");
+    }
+}
+
+/** Cierra el modal */
+function closeReportModal() {
+    modal.classList.add("hidden");
+    reporteActualId = null;
+}
+
+document.getElementById("cerrarModal")?.addEventListener("click", closeReportModal);
+
+// Cierra el modal si se hace clic fuera de la tarjeta blanca
+modal?.addEventListener("click", (e) => {
+    if (e.target === modal) closeReportModal();
+});
+
+// ── Guardar cambios de estado / riesgo (solo supervisor) ──────────────────────
+document.getElementById("btnGuardarCambiosReporte")?.addEventListener("click", async () => {
+    if (!reporteActualId) return;
+
+    const nuevoRiesgo = document.getElementById("modalSelectRiesgo").value;
+    const nuevoEstado = document.getElementById("modalSelectEstado").value;
+
+    modalMensaje.textContent = "Guardando...";
+    modalMensaje.className   = "text-sm text-center text-gray-500";
+
+    try {
+        await apiUpdateReport(reporteActualId, {
+            risk_level: nuevoRiesgo,
+            status:     nuevoEstado
+        });
+
+        modalMensaje.textContent = "Reporte actualizado correctamente.";
+        modalMensaje.className   = "text-sm text-center text-green-600";
+
+        // Refresca la lista para que se vea el cambio reflejado
+        loadRecentReports();
+        loadStats();
+
+    } catch (err) {
+        console.error("Error al actualizar el reporte:", err);
+        modalMensaje.textContent = err.message || "No se pudo actualizar el reporte.";
+        modalMensaje.className   = "text-sm text-center text-red-500";
+    }
+});
 
 // ── Badge de notificaciones no leídas ────────────────────────────────────────
 async function loadNotificationBadge() {

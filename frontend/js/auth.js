@@ -96,11 +96,12 @@ if (registerForm) {
 
         // Construir FormData con los campos que espera el serializer del backend:
         // username, email, password, first_name, role, foto (opcional)
-        const nombre = document.getElementById("nombre").value.trim();
-        const email  = document.getElementById("email").value.trim();
+        const nombre   = document.getElementById("nombre").value.trim();
+        const username = document.getElementById("username").value.trim();
+        const email    = document.getElementById("email").value.trim();
 
         const formData = new FormData();
-        formData.append("username",   email);       // username = email (facilita el login)
+        formData.append("username",   username);    // nombre de usuario elegido por el usuario
         formData.append("email",      email);
         formData.append("first_name", nombre);      // nombre completo como first_name
         formData.append("password",   password);

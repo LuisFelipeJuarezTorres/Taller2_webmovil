@@ -3,9 +3,10 @@
  * Todas las llamadas HTTP pasan por aquí.
  */
 
+
 const BASE_URL = "https://taller2webmovil-production.up.railway.app/api";
 
-// ── Gestión de sesión ─────────────────────────────────────────────────────────
+// ── Gestión de sesión
 
 function getToken()    { return localStorage.getItem("access_token"); }
 function getUser()     { return JSON.parse(localStorage.getItem("user") || "null"); }

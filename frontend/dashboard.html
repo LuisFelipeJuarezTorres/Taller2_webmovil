@@ -116,12 +116,121 @@
                         </a>
                     </div>
 
+
+                    <div class="flex flex-wrap items-end gap-3 mb-5 bg-gray-50 p-3 rounded-lg">
+
+                        <div>
+                            <label class="block text-xs text-gray-500 mb-1">Nivel de riesgo</label>
+                            <select id="filtroRiesgo" class="border rounded-lg p-2 text-sm">
+                                <option value="">Todos</option>
+                                <option value="low">Bajo</option>
+                                <option value="medium">Medio</option>
+                                <option value="high">Alto</option>
+                                <option value="critical">Crítico</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs text-gray-500 mb-1">Estado</label>
+                            <select id="filtroEstado" class="border rounded-lg p-2 text-sm">
+                                <option value="">Todos</option>
+                                <option value="pending">Pendiente</option>
+                                <option value="in_review">En revisión</option>
+                                <option value="resolved">Resuelto</option>
+                                <option value="rejected">Rechazado</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs text-gray-500 mb-1">Desde</label>
+                            <input type="date" id="filtroDesde" class="border rounded-lg p-2 text-sm">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs text-gray-500 mb-1">Hasta</label>
+                            <input type="date" id="filtroHasta" class="border rounded-lg p-2 text-sm">
+                        </div>
+
+                        <button id="btnFiltrar" type="button"
+                            class="bg-secondary text-white text-sm px-4 py-2 rounded-lg hover:bg-cyan-600 transition">
+                            Filtrar
+                        </button>
+
+                        <button id="btnLimpiarFiltros" type="button"
+                            class="bg-gray-200 text-gray-700 text-sm px-4 py-2 rounded-lg hover:bg-gray-300 transition">
+                            Limpiar
+                        </button>
+
+                    </div>
+
                     <div id="listaDashboard" class="space-y-3">
 
                     </div>
                 </div>
 
             </main>
+
+        </div>
+    </div>
+
+
+    <div id="modalReporte"
+         class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+
+        <div class="bg-white rounded-xl shadow-lg w-full max-w-lg p-6 space-y-4 relative">
+
+            <button id="cerrarModal"
+                class="absolute top-3 right-4 text-gray-400 hover:text-gray-700 text-xl">
+                ✕
+            </button>
+
+            <h2 class="text-lg font-bold text-primary">Detalle del reporte</h2>
+
+            <img id="modalImagen" class="w-full h-48 object-cover rounded-lg hidden">
+
+            <div class="space-y-1 text-sm">
+                <p><span class="font-semibold text-primary">Descripción:</span> <span id="modalDescripcion"></span></p>
+                <p><span class="font-semibold text-primary">Trabajador:</span> <span id="modalTrabajador"></span></p>
+                <p><span class="font-semibold text-primary">Ubicación:</span> <span id="modalUbicacion"></span></p>
+                <p><span class="font-semibold text-primary">Fecha:</span> <span id="modalFecha"></span></p>
+                <p><span class="font-semibold text-primary">Riesgo actual:</span> <span id="modalRiesgoActual"></span></p>
+                <p><span class="font-semibold text-primary">Estado actual:</span> <span id="modalEstadoActual"></span></p>
+            </div>
+
+
+            <div id="modalEdicionSupervisor" class="hidden border-t pt-4 space-y-3">
+
+                <h3 class="text-sm font-bold text-primary">Actualizar reporte (supervisor)</h3>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-gray-500 mb-1">Nivel de riesgo</label>
+                        <select id="modalSelectRiesgo" class="w-full border rounded-lg p-2 text-sm">
+                            <option value="low">Bajo</option>
+                            <option value="medium">Medio</option>
+                            <option value="high">Alto</option>
+                            <option value="critical">Crítico</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs text-gray-500 mb-1">Estado</label>
+                        <select id="modalSelectEstado" class="w-full border rounded-lg p-2 text-sm">
+                            <option value="pending">Pendiente</option>
+                            <option value="in_review">En revisión</option>
+                            <option value="resolved">Resuelto</option>
+                            <option value="rejected">Rechazado</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button id="btnGuardarCambiosReporte"
+                    class="w-full bg-secondary text-white py-2 rounded-lg hover:bg-cyan-600 transition text-sm">
+                    Guardar cambios
+                </button>
+
+                <p id="modalMensaje" class="text-sm text-center"></p>
+            </div>
 
         </div>
     </div>

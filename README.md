@@ -6,6 +6,18 @@ Desarrollado con **Django REST Framework** (API principal) + **FastAPI** (micros
 
 ---
 
+## 🌐 Demo en producción
+
+| Servicio | URL |
+|----------|-----|
+| **Frontend** (Netlify) | https://webmobil.netlify.app |
+| **API Backend** (Railway) | https://taller2webmovil-production.up.railway.app/api |
+| **Panel Admin** (Railway) | https://taller2webmovil-production.up.railway.app/admin/ |
+
+> Credenciales de prueba disponibles — consultar al equipo.
+
+---
+
 ## Requisitos previos
 
 Antes de correr el proyecto, asegúrate de tener instalado:
@@ -125,12 +137,23 @@ cd backend\microservice
 
 ## URLs importantes
 
+### Local (desarrollo)
+
 | URL | Descripción |
 |-----|-------------|
 | http://localhost:5500 | Aplicación web (frontend) |
 | http://localhost:8000/admin/ | Panel de administración Django |
 | http://localhost:8001/docs | Documentación API FastAPI (Swagger) |
 | http://localhost:8000/api/reports/stats/ | Estadísticas del dashboard |
+
+### Producción
+
+| URL | Descripción |
+|-----|-------------|
+| https://webmobil.netlify.app | Aplicación web (frontend) |
+| https://taller2webmovil-production.up.railway.app/admin/ | Panel de administración Django |
+| https://taller2webmovil-production.up.railway.app/api/ | API REST principal |
+| https://taller2webmovil-production.up.railway.app/api/reports/stats/ | Estadísticas del dashboard |
 
 ---
 
@@ -281,4 +304,4 @@ GET /api/cameras/{id}/captures/    → historial de análisis de una cámara
 | Autenticación | JWT (SimpleJWT) |
 | Producción API | Railway + Docker |
 | Producción IA | Render |
-| Producción Frontend | Netlify / GitHub Pages |
+| Producción Frontend | Netlify |
