@@ -1,155 +1,121 @@
-# Guía de Despliegue — Seguridad Minera
+# Cómo desplegamos el proyecto
 
-## Arquitectura en producción
+Esta guía resume los pasos que seguimos para subir el proyecto a producción, por si alguien del equipo necesita repetir el proceso (por ejemplo, si hay que recrear el proyecto en Railway o mover el frontend a otra cuenta de Netlify).
+
+Así quedó armado actualmente:
 
 ```
-[Frontend — Netlify / GitHub Pages]
-           │  HTTPS
-           ▼
-[Django API — Railway]  ←──  [PostgreSQL — Railway Plugin]
-           │  HTTP interno
-           ▼
-[FastAPI IA — Render]
-           │
-[Cloudinary — Imágenes]
+Frontend (Netlify) → API Django (Railway + PostgreSQL) → Microservicio FastAPI (local, Render pendiente)
+                                                              ↓
+                                                         Cloudinary (imágenes)
 ```
+
+Vale la pena aclarar de entrada: **el microservicio de FastAPI todavía no está desplegado**, lo seguimos corriendo en local para las pruebas. La parte que sí está completa y en producción es el backend de Django (en Railway, con su base de datos PostgreSQL) y el frontend (en Netlify).
 
 ---
 
-## PASO 1 — Subir el código a GitHub
+## 1. Subir el código a GitHub
 
-1. Crear repositorio en GitHub (ej: `seguridad-minera-backend`)
-2. Desde la carpeta `backend/`:
+Si están empezando de cero con un repositorio nuevo:
+
 ```bash
 git init
 git add .
-git commit -m "Initial backend"
-git remote add origin https://github.com/TU_USUARIO/seguridad-minera-backend.git
+git commit -m "Versión inicial del backend"
+git remote add origin https://github.com/SU_USUARIO/su-repositorio.git
 git push -u origin main
 ```
 
->Verifica que `.gitignore` excluya `.env` y `venv/` antes de hacer push.
+Antes de hacer el primer push, revisen que el `.gitignore` esté excluyendo `.env` y la carpeta `venv/` — subir esos archivos por accidente expone contraseñas y deja basura innecesaria en el repo.
 
 ---
 
-## PASO 2 — Desplegar Django en Railway
+## 2. Desplegar Django en Railway
 
-### 2.1 Crear proyecto
-1. Ir a [railway.app](https://railway.app) → **New Project**
-2. Seleccionar **Deploy from GitHub repo**
-3. Elegir `seguridad-minera-backend`
-4. Railway detecta el `Dockerfile` automáticamente
+### Crear el proyecto
 
-### 2.2 Agregar PostgreSQL
-1. En el proyecto Railway → **+ New** → **Database** → **PostgreSQL**
-2. Railway crea la BD y genera `DATABASE_URL` automáticamente
-3. Ir a **Variables** del servicio Django → verificar que `DATABASE_URL` esté disponible
+Entrar a [railway.app](https://railway.app), darle a **New Project** y elegir **Deploy from GitHub repo**, seleccionando el repositorio del backend. Railway detecta solo el `Dockerfile` que ya tenemos en `backend/`, así que no hay que configurar nada raro ahí.
 
-### 2.3 Configurar variables de entorno
-En Railway → servicio Django → pestaña **Variables** → agregar:
+### Agregar la base de datos
 
-| Variable | Valor |
+Dentro del proyecto, click en **+ New** → **Database** → **PostgreSQL**. Railway crea la base y genera la variable `DATABASE_URL` automáticamente — no hace falta copiarla a mano, el servicio de Django la toma sola desde sus variables de entorno.
+
+### Variables de entorno
+
+En el servicio de Django, pestaña **Variables**, hay que agregar lo siguiente:
+
+| Variable | De dónde sale |
 |---|---|
-| `SECRET_KEY` | Generar en https://djecrety.ir/ |
-| `DEBUG` | `False` |
-| `ALLOWED_HOSTS` | `tu-app.up.railway.app` |
-| `CLOUDINARY_CLOUD_NAME` | (desde Cloudinary dashboard) |
-| `CLOUDINARY_API_KEY` | (desde Cloudinary dashboard) |
-| `CLOUDINARY_API_SECRET` | (desde Cloudinary dashboard) |
-| `FASTAPI_URL` | `https://seguridad-minera-ia.onrender.com` (agregar después) |
-| `CORS_ALLOWED_ORIGINS` | URL de tu frontend (ej: `https://tu-front.netlify.app`) |
-| `CSRF_TRUSTED_ORIGINS` | `https://tu-app.up.railway.app` |
+| `SECRET_KEY` | Se puede generar una en https://djecrety.ir/ |
+| `DEBUG` | `False` (en producción nunca debe quedar en `True`) |
+| `ALLOWED_HOSTS` | el dominio que les da Railway, algo como `xxxx.up.railway.app` |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | desde el dashboard de su cuenta de Cloudinary |
+| `FASTAPI_URL` | la URL del microservicio (mientras no esté en Render, pueden dejar la de su máquina o una de prueba) |
+| `CORS_ALLOWED_ORIGINS` | la URL del frontend, en nuestro caso `https://webmovil.netlify.app` |
+| `CSRF_TRUSTED_ORIGINS` | el dominio de Railway |
 
-### 2.4 Verificar despliegue
-- Railway construye la imagen Docker y ejecuta automáticamente:
-  ```
-  python manage.py migrate
-  python manage.py collectstatic
-  gunicorn core.wsgi:application
-  ```
-- Abrir: `https://tu-app.up.railway.app/api/auth/login/`
-- Debe responder con `{"detail": "Método \"GET\" no está permitido."}` → ✅ correcto
+### Comprobar que quedó arriba
 
----
+Railway construye la imagen con Docker y, según lo que dejamos definido en el Dockerfile, corre las migraciones, junta los archivos estáticos y levanta el servidor con Gunicorn. Para confirmar que todo quedó bien, basta con entrar a:
 
-## PASO 3 — Desplegar FastAPI en Render
-
-### 3.1 Subir microservicio a GitHub
-Opción A — mismo repositorio, carpeta `microservice/`:
-```bash
-# Ya está incluido en el repo del backend
 ```
-Opción B — repositorio separado:
-```bash
-cd microservice/
-git init && git add . && git commit -m "FastAPI microservice"
-git remote add origin https://github.com/TU_USUARIO/seguridad-minera-ia.git
-git push -u origin main
+https://SU-DOMINIO.up.railway.app/api/auth/login/
 ```
 
-### 3.2 Crear servicio en Render
-1. Ir a [render.com](https://render.com) → **New** → **Web Service**
-2. Conectar el repositorio
-3. Configurar:
-   - **Root Directory**: `microservice` (si está en el mismo repo)
-   - **Build Command**: `pip install -r requirements.txt`
-   - **Start Command**: `uvicorn main:app --host 0.0.0.0 --port $PORT`
-   - **Plan**: Free
+Si responde algo como `{"detail": "Método \"GET\" no está permitido."}`, está todo correcto — ese endpoint solo acepta POST, así que ese mensaje en realidad confirma que Django está arriba y respondiendo.
 
-### 3.3 Configurar variables en Render
-| Variable | Valor |
-|---|---|
-| `DJANGO_URL` | `https://tu-app.up.railway.app` |
-
-### 3.4 Verificar
-- Abrir: `https://seguridad-minera-ia.onrender.com/health/`
-- Debe responder: `{"status": "ok", ...}`
-- Swagger UI: `https://seguridad-minera-ia.onrender.com/docs`
+En nuestro caso quedó funcionando en `https://taller2webmovil-production.up.railway.app/api/`.
 
 ---
 
-## PASO 4 — Actualizar FASTAPI_URL en Railway
-Una vez que Render te dé la URL del microservicio:
-1. Railway → Variables → actualizar `FASTAPI_URL=https://seguridad-minera-ia.onrender.com`
-2. Railway redeploya automáticamente
+## 3. El microservicio de FastAPI (pendiente de desplegar)
+
+Esta parte está construida y probada en local — recibe la imagen de la cámara, le asigna un nivel de riesgo y le avisa a Django — pero todavía no la subimos a Render. Cuando llegue el momento de hacerlo, los pasos serían más o menos estos:
+
+1. En [render.com](https://render.com), crear un **Web Service** nuevo y conectarlo al repositorio (la carpeta `backend/microservice/` ya tiene su propio `Dockerfile` y `render.yaml` listos para esto).
+2. Configurar el **Root Directory** apuntando a `microservice`, el build command como `pip install -r requirements.txt` y el start command como `uvicorn main:app --host 0.0.0.0 --port $PORT`.
+3. Agregar la variable `DJANGO_URL` apuntando a la URL de Railway, para que el microservicio sepa a dónde mandar los resultados del análisis.
+4. Una vez arriba, probar `/health/` (debería devolver `{"status": "ok", ...}`) y revisar la documentación automática en `/docs`.
+5. Por último, volver a Railway y actualizar la variable `FASTAPI_URL` con la nueva dirección de Render para que Django sepa a quién consultar.
+
+Por ahora, para probar el flujo completo de cámaras + IA hay que levantar el microservicio en local (`uvicorn main:app --reload --port 8001`, como se explica en el README) y dejar `FASTAPI_URL` apuntando a `http://localhost:8001` en el `.env` del backend.
 
 ---
 
-## PASO 5 — Conectar el frontend
+## 4. Subir el frontend
 
-En `frontend/js/api.js`, cambiar:
+Antes de subir el frontend hay que revisar `frontend/js/api.js` y asegurarse de que `BASE_URL` esté apuntando a la API en producción y no a `localhost`:
+
 ```javascript
-// Antes (desarrollo)
-const BASE_URL = "http://localhost:8000/api";
-
-// Después (producción)
-const BASE_URL = "https://tu-app.up.railway.app/api";
+const BASE_URL = "https://taller2webmovil-production.up.railway.app/api";
 ```
 
-Luego subir el frontend a **Netlify** o **GitHub Pages**:
-- Netlify: arrastrar la carpeta `frontend/` en [netlify.com/drop](https://app.netlify.com/drop)
-- GitHub Pages: subir `frontend/` al repo y activar Pages
+Para publicarlo, lo más simple fue arrastrar la carpeta `frontend/` directo en [netlify.com/drop](https://app.netlify.com/drop) — no requiere build ni configuración porque es HTML/CSS/JS plano. Quedó disponible en `https://webmovil.netlify.app`.
 
 ---
 
-## Checklist final antes de la evaluación
+## Cosas que conviene revisar antes de mostrar el proyecto
 
-- [ ] `GET  https://tu-app.up.railway.app/api/auth/login/` responde (POST funcionará con body)
-- [ ] `GET  https://tu-app.up.railway.app/api/reports/stats/` (con token JWT)
-- [ ] `POST https://tu-app.up.railway.app/api/reports/` crea reporte
-- [ ] `GET  https://seguridad-minera-ia.onrender.com/health/` responde OK
-- [ ] `GET  https://seguridad-minera-ia.onrender.com/docs` muestra Swagger
-- [ ] Frontend conectado a la URL de Railway (no localhost)
+- Que `https://taller2webmovil-production.up.railway.app/api/auth/login/` responda (con POST y credenciales válidas, debería devolver los tokens)
+- Que `/api/reports/stats/` funcione mandando el token JWT
+- Que se pueda crear un reporte desde el frontend y que aparezca reflejado en el dashboard
+- Que el frontend esté apuntando a la API de Railway y no a `localhost` (es el error más típico al hacer la demo)
+- Si van a mostrar el módulo de cámaras, tener el microservicio corriendo en local con `FASTAPI_URL` bien configurada
 
 ---
 
-## Crear superusuario en producción
+## Crear un superusuario en producción
 
-Una vez desplegado en Railway, desde la terminal del servicio:
+Si necesitan entrar al panel de admin con un usuario distinto al que ya existe, se puede crear uno nuevo directamente desde la terminal del servicio en Railway:
+
 ```bash
 python manage.py createsuperuser
 ```
-O via Railway CLI:
+
+o, si tienen instalado el CLI de Railway en su computador:
+
 ```bash
 railway run python manage.py createsuperuser
 ```
+
+Les va a pedir usuario, correo y contraseña — con eso ya pueden entrar a `/admin/`.

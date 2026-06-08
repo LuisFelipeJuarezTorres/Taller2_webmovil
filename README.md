@@ -1,44 +1,49 @@
 # Sistema de Seguridad Minera
 
-Aplicación web para la gestión de reportes de peligros y monitoreo automático mediante cámaras en zonas mineras.
+Proyecto del Taller 2: una aplicación web pensada para que los trabajadores de una faena minera puedan reportar condiciones de riesgo (cables sueltos, derrumbes, falta de equipo de protección, etc.) y para que los supervisores hagan seguimiento de esos reportes desde un panel centralizado. Además, hay un módulo de cámaras que analiza imágenes con IA y avisa automáticamente cuando detecta algo peligroso.
 
-Desarrollado con **Django REST Framework** (API principal) + **FastAPI** (microservicio de análisis IA) + **HTML/Tailwind CSS** (frontend).
+El proyecto se divide en tres partes:
+- **Backend / API**: Django REST Framework, encargado de usuarios, reportes, notificaciones y cámaras.
+- **Microservicio de IA**: FastAPI, que recibe las imágenes de las cámaras y devuelve un análisis de riesgo.
+- **Frontend**: HTML + Tailwind CSS + JavaScript "vanilla" (sin frameworks), consumiendo la API mediante fetch.
 
----
-
-## 🌐 Demo en producción
-
-| Servicio | URL |
-|----------|-----|
-| **Frontend** (Netlify) | https://webmobil.netlify.app |
-| **API Backend** (Railway) | https://taller2webmovil-production.up.railway.app/api |
-| **Panel Admin** (Railway) | https://taller2webmovil-production.up.railway.app/admin/ |
-
-> Credenciales de prueba disponibles — consultar al equipo.
+> **Sobre el microservicio de IA:** la estructura completa ya está hecha y funciona — recibe la imagen, calcula un nivel de riesgo, una lista de peligros detectados y le avisa a Django, que dispara las notificaciones a los supervisores. Lo que todavía falta por implementar es el modelo de visión computacional real (algo tipo YOLO o ResNet entrenado para detectar peligros en faenas mineras); por ahora el análisis lo genera `analyzer.py` con reglas simples más algo de aleatoriedad, a modo de simulación, para poder probar todo el flujo de punta a punta. Tampoco está desplegado en Render todavía, así que para probarlo hay que correrlo en local (ver más abajo).
 
 ---
 
-## Requisitos previos
+## Demo en producción
 
-Antes de correr el proyecto, asegúrate de tener instalado:
+Si quieren ver el proyecto funcionando sin instalar nada, está desplegado en:
 
-- [Python 3.13+](https://www.python.org/downloads/)
-- [PostgreSQL](https://www.postgresql.org/download/)
-- [VS Code](https://code.visualstudio.com/) con la extensión **Live Server**
-- [Git](https://git-scm.com/)
+| Servicio | URL | ¿Qué es? |
+|----------|-----|----------|
+| Frontend | https://webmobil.netlify.app | La app web tal cual la vería un usuario final |
+| API (Railway) | https://taller2webmovil-production.up.railway.app/api | El backend, para probar endpoints directo (Postman, navegador, etc.) |
+| Panel Admin (Railway) | https://taller2webmovil-production.up.railway.app/admin/ | Panel de administración de Django |
+
+Las credenciales de prueba se las pasamos por el grupo, no las dejamos acá por seguridad.
 
 ---
 
-## Instalación
+## Antes de instalar, necesitan tener
 
-### 1. Clonar el repositorio
+- Python 3.13 o superior
+- PostgreSQL instalado y corriendo
+- VS Code con la extensión **Live Server** (para el frontend)
+- Git
+
+---
+
+## Cómo instalar el proyecto en su computador
+
+### 1. Clonar el repo
 
 ```bash
-git clone https://github.com/TU_USUARIO/seguridad-minera.git
-cd seguridad-minera
+git clone https://github.com/LuisFelipeJuarezTorres/Taller2_webmovil.git
+cd Taller2_webmovil
 ```
 
-### 2. Crear el entorno virtual e instalar dependencias
+### 2. Crear el entorno virtual e instalar las dependencias del backend
 
 ```powershell
 cd backend
@@ -48,13 +53,13 @@ python -m venv venv
 
 ### 3. Configurar las variables de entorno
 
-Copia el archivo de ejemplo y completa con tus datos:
+Copien el archivo de ejemplo:
 
 ```powershell
 copy .env.example .env
 ```
 
-Abre el `.env` y completa:
+Y completen el `.env` con sus propios datos locales:
 
 ```
 SECRET_KEY=cualquier-texto-largo-y-aleatorio
@@ -63,13 +68,13 @@ ALLOWED_HOSTS=localhost,127.0.0.1
 
 DB_NAME=seguridad_minera
 DB_USER=postgres
-DB_PASSWORD=TU_PASSWORD_DE_POSTGRES
+DB_PASSWORD=la-contraseña-de-su-postgres
 DB_HOST=localhost
 DB_PORT=5432
 
-CLOUDINARY_CLOUD_NAME=tu_cloud_name
-CLOUDINARY_API_KEY=tu_api_key
-CLOUDINARY_API_SECRET=tu_api_secret
+CLOUDINARY_CLOUD_NAME=su_cloud_name
+CLOUDINARY_API_KEY=su_api_key
+CLOUDINARY_API_SECRET=su_api_secret
 
 FASTAPI_URL=http://localhost:8001
 INTERNAL_API_KEY=minera-internal-key-2026
@@ -77,152 +82,143 @@ CORS_ALLOWED_ORIGINS=http://localhost:5500,http://127.0.0.1:5500
 CSRF_TRUSTED_ORIGINS=http://localhost:8000
 ```
 
-> **Cloudinary:** crea una cuenta gratuita en [cloudinary.com](https://cloudinary.com) y copia las credenciales desde el Dashboard.
+Para Cloudinary (donde se guardan las fotos de perfil e imágenes de los reportes), creen una cuenta gratis en [cloudinary.com](https://cloudinary.com) y saquen las tres credenciales desde el Dashboard.
 
-### 4. Crear la base de datos en PostgreSQL
+### 4. Crear la base de datos
 
-Abre pgAdmin o psql y ejecuta:
+Con pgAdmin o por consola con psql:
 
 ```sql
 CREATE DATABASE seguridad_minera;
 ```
 
-### 5. Aplicar las migraciones
+### 5. Correr las migraciones
 
 ```powershell
 .\venv\Scripts\python.exe manage.py migrate
 ```
 
-### 6. Crear un superusuario (administrador)
+### 6. Crear su propio superusuario
 
 ```powershell
 .\venv\Scripts\python.exe manage.py createsuperuser
 ```
 
-Te pedirá username, email y contraseña. Guárdalos — los necesitas para entrar al panel admin.
+Les va a pedir username, correo y contraseña — anótenlos porque con eso entran al panel de admin (`/admin/`).
 
 ---
 
-## Cómo correr el proyecto
+## Cómo levantar el proyecto para desarrollar
 
-Necesitas **2 terminales abiertas al mismo tiempo**.
+Hay que tener **3 cosas corriendo al mismo tiempo**: el backend de Django, el microservicio de FastAPI y el frontend. Lo más cómodo es abrir 2 terminales más Live Server.
 
-### Terminal 1 — Django (API principal)
-
+**Terminal 1 — Django:**
 ```powershell
 cd backend
 .\venv\Scripts\python.exe manage.py runserver
 ```
+Queda corriendo en `http://localhost:8000`
 
-✅ Corre en → http://localhost:8000
-
-### Terminal 2 — FastAPI (microservicio IA)
-
+**Terminal 2 — FastAPI:**
 ```powershell
 cd backend\microservice
 ..\venv\Scripts\uvicorn.exe main:app --reload --port 8001
 ```
+Queda corriendo en `http://localhost:8001`
 
-✅ Corre en → http://localhost:8001
+**Frontend:**
+Abran la carpeta `frontend/` en VS Code, clic derecho sobre `index.html` y "Open with Live Server". Va a abrir algo como `http://localhost:5500` o `http://127.0.0.1:5500`.
 
-### Frontend
-
-1. Abre VS Code
-2. Abre la carpeta `frontend/`
-3. Clic derecho sobre `index.html` → **Open with Live Server**
-
-✅ Corre en → http://localhost:5500
+> Ojo con esto: el archivo `frontend/js/api.js` tiene la constante `BASE_URL` apuntando a la API en producción (Railway). Si quieren que el frontend hable con su backend local en vez del de producción, tendrían que cambiar esa URL a `http://localhost:8000/api`. Para la mayoría de las pruebas no hace falta — pueden dejar todo apuntando a producción y solo levantar el frontend localmente.
 
 ---
 
-## URLs importantes
+## Mapa de URLs del proyecto
 
-### Local (desarrollo)
+Esta sección la dejamos para que cualquiera del equipo pueda ubicarse rápido, tanto en el frontend como en la API. Está separada en local y producción.
 
-| URL | Descripción |
-|-----|-------------|
-| http://localhost:5500 | Aplicación web (frontend) |
-| http://localhost:8000/admin/ | Panel de administración Django |
-| http://localhost:8001/docs | Documentación API FastAPI (Swagger) |
-| http://localhost:8000/api/reports/stats/ | Estadísticas del dashboard |
+### Páginas del frontend
 
-### Producción
+| Página | Para qué sirve |
+|--------|----------------|
+| `index.html` | Login |
+| `registro.html` | Crear una cuenta nueva (trabajador o supervisor) |
+| `dashboard.html` | Panel principal: estadísticas, gráficos, reportes recientes con filtros, notificaciones |
+| `reportes.html` | Formulario para crear un reporte de hallazgo |
+| `mis_reportes.html` | Listado completo (paginado) de reportes — los propios si eres trabajador, todos si eres supervisor |
+| `mapa.html` | Selector de ubicación sobre el mapa de la faena |
 
-| URL | Descripción |
-|-----|-------------|
-| https://webmobil.netlify.app | Aplicación web (frontend) |
-| https://taller2webmovil-production.up.railway.app/admin/ | Panel de administración Django |
-| https://taller2webmovil-production.up.railway.app/api/ | API REST principal |
-| https://taller2webmovil-production.up.railway.app/api/reports/stats/ | Estadísticas del dashboard |
+En local corren detrás de Live Server (`http://localhost:5500/dashboard.html`, por ejemplo). En producción están todas bajo `https://webmobil.netlify.app/`.
 
----
+### Endpoints de la API (Django)
 
-## Funcionalidades del sistema
+Todas estas rutas van después de la base de la API. En local sería `http://localhost:8000/api/...` y en producción `https://taller2webmovil-production.up.railway.app/api/...`.
 
-### 👤 Roles de usuario
+| Método | Endpoint | Qué hace |
+|--------|----------|----------|
+| POST | `/api/auth/login/` | Inicia sesión, devuelve tokens JWT + datos del usuario |
+| POST | `/api/auth/refresh/` | Renueva el access token |
+| POST | `/api/users/` | Registra un usuario nuevo |
+| GET | `/api/users/list/` | Lista usuarios (uso administrativo) |
+| GET | `/api/users/me/` | Devuelve el perfil del usuario logueado |
+| GET / PATCH | `/api/users/profile/` | Ver / editar el propio perfil |
+| GET / POST | `/api/reports/` | Listar reportes (con filtros y paginación) / crear uno nuevo |
+| GET / PATCH / DELETE | `/api/reports/{id}/` | Ver, editar o borrar un reporte puntual |
+| GET | `/api/reports/stats/` | Estadísticas para las tarjetas y gráficos del dashboard |
+| GET | `/api/notifications/` | Notificaciones del usuario logueado |
+| GET | `/api/notifications/unread-count/` | Cuántas notificaciones sin leer tiene (para el badge) |
+| PATCH | `/api/notifications/{id}/read/` | Marca una notificación como leída |
+| POST | `/api/notifications/read-all/` | Marca todas como leídas |
+| GET / POST | `/api/cameras/` | Listar cámaras / registrar una nueva |
+| GET / PUT / DELETE | `/api/cameras/{id}/` | Ver, editar o eliminar una cámara |
+| GET | `/api/cameras/{id}/captures/` | Historial de capturas analizadas de una cámara |
+| POST | `/api/cameras/capture/` | Endpoint interno que usa FastAPI para enviarle a Django el resultado del análisis |
 
-El sistema tiene 3 tipos de usuarios con distintos permisos:
+Más abajo, en la sección "API REST — Endpoints principales", dejamos documentados con más detalle (parámetros, ejemplos de body y de respuesta) los que más se usan desde el frontend.
 
-| Rol | Descripción |
-|-----|-------------|
-| **Trabajador** | Crea reportes de peligros, ve solo sus propios reportes |
-| **Supervisor** | Ve todos los reportes, cambia estados, recibe alertas automáticas |
-| **Admin** | Acceso total, gestiona cámaras y usuarios |
+### Otras URLs que conviene tener a mano
 
----
-
-### 📋 Gestión de reportes (manual)
-
-Los **trabajadores** pueden:
-- Crear un reporte de peligro con descripción, imagen y ubicación en el mapa
-- Ver el historial de sus propios reportes y su estado actual
-
-Los **supervisores** pueden:
-- Ver todos los reportes del sistema
-- Cambiar el estado de cada reporte:
-  - `Pendiente` → `En revisión` → `Resuelto` / `Rechazado`
-- Ajustar el nivel de riesgo: `Bajo`, `Medio`, `Alto`, `Crítico`
-
----
-
-### 🔔 Notificaciones automáticas
-
-Cuando se crea un reporte con riesgo **Alto** o **Crítico**:
-- El sistema genera automáticamente una notificación para **todos los supervisores**
-- La notificación incluye la descripción del peligro y la zona afectada
-- Los supervisores pueden marcarlas como leídas
-
-Lo mismo ocurre cuando una cámara detecta riesgo alto o crítico.
+| URL local | URL en producción | Qué es |
+|-----------|-------------------|--------|
+| `http://localhost:8000/admin/` | `.../admin/` | Panel de administración de Django |
+| `http://localhost:8001/docs` | — (Render aún en proceso) | Documentación interactiva (Swagger) del microservicio FastAPI |
+| `http://localhost:5500` | `https://webmobil.netlify.app` | La app web completa |
 
 ---
 
-### 🎥 Monitoreo automático de cámaras
+## Qué hace el sistema, por rol
 
-Las cámaras instaladas en zonas de la mina envían imágenes al microservicio FastAPI para análisis automático:
+El sistema reconoce tres roles, y cada uno ve cosas distintas:
 
-1. FastAPI analiza la imagen con el módulo de IA
-2. Detecta peligros presentes en la imagen
-3. Asigna un nivel de riesgo y porcentaje de confianza
-4. Notifica a Django con el resultado
-5. Django guarda el registro y alerta a supervisores si el riesgo es alto
+**Trabajador**
+- Crea reportes: descripción, foto, nivel de riesgo y ubicación marcada en el mapa
+- Ve únicamente sus propios reportes (en el dashboard y en "Mis Reportes"), con su estado actual
 
----
+**Supervisor**
+- Ve TODOS los reportes del sistema, no solo los suyos
+- Puede entrar al detalle de cualquier reporte y cambiar su estado (`Pendiente` → `En revisión` → `Resuelto` / `Rechazado`) y su nivel de riesgo
+- Recibe notificaciones automáticas cuando se genera un reporte de riesgo alto o crítico, o cuando una cámara detecta algo peligroso
 
-### 📊 Dashboard con estadísticas
+**Admin**
+- Acceso total vía Django Admin: gestión de usuarios, cámaras, reportes, notificaciones, en fin, todo lo que hay en la base de datos
 
-El dashboard muestra en tiempo real:
-- Total de reportes
-- Reportes por estado (pendiente, en revisión, resuelto, rechazado)
-- Reportes por nivel de riesgo (bajo, medio, alto, crítico)
-- Gráficos visuales de distribución
+### Notificaciones automáticas
 
----
+Cada vez que se crea un reporte con nivel de riesgo **Alto** o **Crítico**, el sistema dispara automáticamente una notificación para todos los supervisores activos (no para el trabajador que lo creó — el flujo de alertas está pensado para que llegue a quien debe tomar acción). Lo mismo pasa cuando una cámara detecta un peligro mediante el análisis de IA. Desde el panel de notificaciones (la campanita del header) se pueden revisar, marcar como leídas una por una o todas de una vez.
 
-### 🗺️ Mapa interactivo
+### Cámaras y análisis automático con IA
 
-- Visualiza la ubicación de todos los reportes sobre el mapa de la mina
-- Cada punto muestra el nivel de riesgo con colores
-- Permite ver el detalle de cada reporte desde el mapa
+Las cámaras instaladas en distintas zonas mandan sus capturas al microservicio de FastAPI, que analiza la imagen, detecta posibles peligros y le devuelve a Django un nivel de riesgo más un porcentaje de confianza. Si ese riesgo resulta alto o crítico, Django guarda el registro y dispara las notificaciones a los supervisores, igual que con los reportes manuales.
+
+Importante: todo ese flujo (cámara → FastAPI → Django → notificaciones) ya está armado y funcionando de punta a punta, pero el "cerebro" que analiza la imagen todavía es una simulación (`analyzer.py` arma un resultado con reglas simples y algo de azar, no un modelo entrenado de visión computacional). Esa es la parte que queda pendiente de implementar con un modelo real — la base ya está lista para enchufarlo ahí.
+
+### Dashboard
+
+Muestra en tiempo real el total de reportes, cuántos hay por estado y por nivel de riesgo, junto con dos gráficos (uno tipo dona para riesgo, uno de barras para estado). También está la lista de reportes recientes, que se puede filtrar por riesgo, estado y rango de fechas, y al hacer clic en cualquiera se abre un modal con el detalle completo (incluyendo el punto exacto marcado en el mapa).
+
+### Mapa interactivo
+
+Sirve principalmente para que el trabajador marque con un clic dónde ocurrió el hallazgo al crear un reporte — el sistema calcula automáticamente en qué sector cayó el punto (Norte/Sur, Este/Oeste) y guarda esa zona junto con las coordenadas. Después, desde el detalle de cualquier reporte, se puede ver ese mismo mapa con el punto marcado.
 
 ---
 
@@ -232,42 +228,43 @@ El dashboard muestra en tiempo real:
 Taller/
 ├── backend/
 │   ├── apps/
-│   │   ├── users/          → usuarios y autenticación JWT
-│   │   ├── reports/        → reportes de peligros
-│   │   ├── notifications/  → alertas automáticas
-│   │   └── cameras/        → cámaras y capturas IA
+│   │   ├── users/          → usuarios, roles y autenticación JWT
+│   │   ├── reports/        → reportes de hallazgos
+│   │   ├── notifications/  → notificaciones automáticas
+│   │   └── cameras/        → cámaras y análisis de capturas con IA
 │   ├── core/
-│   │   ├── settings.py     → configuración global
-│   │   └── urls.py         → rutas principales
-│   ├── microservice/       → FastAPI (análisis IA de cámaras)
+│   │   ├── settings.py     → configuración general del proyecto
+│   │   └── urls.py         → rutas principales (incluye las de cada app)
+│   ├── microservice/       → FastAPI, microservicio de análisis con IA
 │   ├── requirements.txt
 │   ├── Dockerfile
 │   └── .env.example
 └── frontend/
     ├── index.html          → login
-    ├── registro.html       → registro de usuario
-    ├── dashboard.html      → estadísticas y KPIs
-    ├── reportes.html       → gestión de reportes
-    ├── mapa.html           → mapa interactivo
-    └── js/                 → lógica del frontend
+    ├── registro.html       → registro de usuarios
+    ├── dashboard.html      → panel principal con estadísticas y reportes
+    ├── reportes.html       → formulario para crear reportes
+    ├── mis_reportes.html   → listado completo y paginado de reportes
+    ├── mapa.html           → selección de ubicación en el mapa
+    └── js/                 → toda la lógica del frontend (api.js, auth.js, dashboard.js, etc.)
 ```
 
 ---
 
 ## API REST — Endpoints principales
 
-A continuación se documentan los endpoints más relevantes: método HTTP, parámetros que aceptan y ejemplos de petición/respuesta. Todas las rutas (excepto login y registro) requieren autenticación JWT enviando el header:
+Acá documentamos con más detalle los endpoints que más se usan desde el frontend: qué método usan, qué parámetros aceptan y cómo se ven sus respuestas. Salvo el login y el registro, todas las rutas necesitan el token JWT en el header:
 
 ```
 Authorization: Bearer <access_token>
 ```
 
-### 🔑 Autenticación
+### Autenticación
 
 #### `POST /api/auth/login/`
-Inicia sesión y devuelve los tokens JWT junto con los datos del usuario.
+Recibe usuario y contraseña, devuelve los tokens JWT junto con los datos básicos del usuario (esto último lo agregamos extendiendo el serializer de SimpleJWT para no tener que hacer una segunda petición a `/me/` después de loguearse).
 
-**Body (JSON):**
+Body:
 ```json
 {
     "username": "AdminLuis",
@@ -275,7 +272,7 @@ Inicia sesión y devuelve los tokens JWT junto con los datos del usuario.
 }
 ```
 
-**Respuesta `200 OK`:**
+Respuesta `200 OK`:
 ```json
 {
     "access": "eyJhbGciOiJIUzI1NiIs...",
@@ -294,43 +291,39 @@ Inicia sesión y devuelve los tokens JWT junto con los datos del usuario.
 }
 ```
 
-**Respuesta `401 Unauthorized`** (credenciales incorrectas):
+Si las credenciales están malas, devuelve `401`:
 ```json
 { "detail": "No active account found with the given credentials" }
 ```
 
 #### `POST /api/auth/refresh/`
-Renueva el `access token` usando el `refresh token`.
+Cuando el access token expira, se manda el refresh token acá y devuelve uno nuevo.
 
-**Body:**
 ```json
+// body
 { "refresh": "eyJhbGciOiJIUzI1NiIs..." }
-```
 
-**Respuesta `200 OK`:**
-```json
+// respuesta
 { "access": "eyJhbGciOiJIUzI1NiIs..." }
 ```
 
-### 👤 Usuarios
+### Usuarios
 
 #### `POST /api/users/`
-Registra un nuevo usuario. No requiere autenticación. Acepta `multipart/form-data` (por la foto de perfil).
+Registro de cuenta nueva. No requiere estar logueado. Va como `multipart/form-data` porque se puede mandar la foto de perfil junto con los demás datos.
 
-**Parámetros (form-data):**
-
-| Campo | Tipo | Obligatorio | Descripción |
+| Campo | Tipo | ¿Obligatorio? | Descripción |
 |---|---|---|---|
-| `username` | string | Sí | Nombre de usuario para iniciar sesión |
-| `email` | string | Sí | Correo electrónico |
-| `password` | string | Sí | Mínimo 6 caracteres |
-| `first_name` | string | No | Nombre completo |
-| `role` | string | Sí | `worker` o `supervisor` |
-| `phone` | string | No | Teléfono de contacto |
-| `foto` | file | No | Imagen de perfil (jpg/png/webp) |
-| `faena` | string | No | Nombre de la faena/mina |
+| `username` | texto | sí | con esto inicia sesión después |
+| `email` | texto | sí | correo |
+| `password` | texto | sí | mínimo 6 caracteres |
+| `first_name` | texto | no | nombre completo |
+| `role` | texto | sí | `worker` o `supervisor` |
+| `phone` | texto | no | teléfono |
+| `foto` | archivo | no | jpg, png o webp |
+| `faena` | texto | no | nombre de la mina/faena |
 
-**Respuesta `201 Created`:**
+Devuelve `201` con el usuario recién creado (sin la contraseña, obviamente):
 ```json
 {
     "id": 12,
@@ -346,41 +339,37 @@ Registra un nuevo usuario. No requiere autenticación. Acepta `multipart/form-da
 ```
 
 #### `GET /api/users/me/`
-Devuelve los datos del usuario autenticado. Requiere JWT. Misma estructura que el campo `user` del login.
+Devuelve los datos del usuario que está logueado (necesita el token). La respuesta tiene la misma forma que el campo `user` del login.
 
-#### `PATCH /api/users/profile/`
-Edita el perfil del usuario autenticado.
-
-**Body de ejemplo (campos opcionales):**
+#### `GET` / `PATCH /api/users/profile/`
+Para ver o actualizar el propio perfil. Con PATCH se mandan solo los campos que se quieren cambiar, por ejemplo:
 ```json
 { "first_name": "Juan Pérez Soto", "phone": "+56912345678" }
 ```
 
-**Respuesta `200 OK`:** el usuario actualizado, mismo formato que `GET /api/users/me/`.
-
-### ⚠️ Reportes
+### Reportes
 
 #### `GET /api/reports/`
-Lista los reportes, paginados de a 10. Los **trabajadores** ven solo los suyos; **supervisores y admins** ven todos (`get_queryset` filtra automáticamente según `request.user.role`).
+Lista los reportes, paginados de a 10 (paginación estándar de DRF). Acá está la parte más interesante: el queryset cambia según el rol del usuario que pregunta — si sos trabajador, te devuelve solo tus reportes; si sos supervisor o admin, te devuelve todos. Esto pasa automático en el backend, el frontend no tiene que preocuparse de filtrar nada.
 
-**Parámetros de consulta (query params, todos opcionales):**
+Se le pueden agregar estos parámetros por la URL (todos opcionales, y se pueden combinar):
 
-| Parámetro | Ejemplo | Descripción |
+| Parámetro | Ejemplo | Para qué sirve |
 |---|---|---|
-| `risk_level` | `?risk_level=high` | Filtra por nivel de riesgo: `low`, `medium`, `high`, `critical` |
-| `status` | `?status=pending` | Filtra por estado: `pending`, `in_review`, `resolved`, `rejected` |
-| `created_after` | `?created_after=2026-05-01` | Reportes creados desde esta fecha (incluida) |
-| `created_before` | `?created_before=2026-05-31` | Reportes creados hasta esta fecha (incluida) |
-| `worker` | `?worker=3` | Filtra por ID de trabajador (uso típico de supervisores) |
-| `ordering` | `?ordering=-created_at` | Ordena por `created_at`, `risk_level` o `status` (anteponer `-` para descendente) |
-| `page` | `?page=2` | Número de página del listado |
+| `risk_level` | `?risk_level=high` | filtra por riesgo: `low`, `medium`, `high`, `critical` |
+| `status` | `?status=pending` | filtra por estado: `pending`, `in_review`, `resolved`, `rejected` |
+| `created_after` | `?created_after=2026-05-01` | reportes creados desde esa fecha |
+| `created_before` | `?created_before=2026-05-31` | reportes creados hasta esa fecha |
+| `worker` | `?worker=3` | filtra por id del trabajador (lo usan más los supervisores) |
+| `ordering` | `?ordering=-created_at` | para ordenar resultados (el `-` es para orden descendente) |
+| `page` | `?page=2` | número de página |
 
-**Ejemplo de petición combinando filtros:**
+Por ejemplo, para pedir los reportes de riesgo alto que están pendientes, ordenados del más nuevo al más viejo:
 ```
 GET /api/reports/?risk_level=high&status=pending&ordering=-created_at
 ```
 
-**Respuesta `200 OK`:**
+La respuesta viene en el formato típico de paginación de DRF:
 ```json
 {
     "count": 23,
@@ -393,9 +382,9 @@ GET /api/reports/?risk_level=high&status=pending&ordering=-created_at
             "worker_name": "Juan Pérez",
             "description": "Cable suelto cerca de la cinta transportadora",
             "image": "https://res.cloudinary.com/.../reporte45.jpg",
-            "location_x": 120,
-            "location_y": 80,
-            "location_desc": "Sector Norte - Nivel 2",
+            "location_x": 32.5,
+            "location_y": 67.8,
+            "location_desc": "Sector Sur-Oeste",
             "risk_level": "high",
             "risk_label": "Alto",
             "status": "pending",
@@ -408,49 +397,42 @@ GET /api/reports/?risk_level=high&status=pending&ordering=-created_at
 ```
 
 #### `POST /api/reports/`
-Crea un nuevo reporte. El campo `worker` se asigna automáticamente al usuario autenticado (no se envía en el body).
+Crea un reporte. El campo `worker` no se manda — el backend lo asigna solo, tomando al usuario que está logueado.
 
-**Body (multipart/form-data):**
-
-| Campo | Tipo | Obligatorio | Descripción |
+| Campo | Tipo | ¿Obligatorio? | Descripción |
 |---|---|---|---|
-| `description` | string | Sí | Descripción del hallazgo |
-| `image` | file | No | Imagen del hallazgo (máx. 5 MB; jpg, png o webp) |
-| `location_x`, `location_y` | número | No | Coordenadas seleccionadas en el mapa de la faena |
-| `location_desc` | string | No | Descripción textual de la ubicación |
-| `risk_level` | string | Sí | `low`, `medium`, `high` o `critical` |
+| `description` | texto | sí | qué se encontró |
+| `image` | archivo | no | máximo 5 MB, jpg/png/webp |
+| `location_x`, `location_y` | número | no | coordenadas del punto marcado en el mapa (en porcentaje) |
+| `location_desc` | texto | no | descripción de la zona (el frontend la genera sola a partir de las coordenadas) |
+| `risk_level` | texto | sí | `low`, `medium`, `high` o `critical` |
 
-**Respuesta `201 Created`:** el reporte creado (mismo formato que un elemento de `results` en el listado).
+Devuelve `201` con el reporte recién creado, en el mismo formato de arriba.
 
 #### `GET /api/reports/{id}/`
-Devuelve el detalle completo de un reporte. Solo accesible para el dueño del reporte o un supervisor (`IsOwnerOrSupervisor`).
+Trae el detalle completo de un reporte puntual. Solo lo puede ver el dueño del reporte o un supervisor — si cualquier otro trabajador intenta entrar a un reporte ajeno por su ID, el permiso `IsOwnerOrSupervisor` se lo bloquea con un `403`.
 
 #### `PATCH /api/reports/{id}/`
-Actualiza un reporte. El serializer que se usa cambia según el rol de quien edita:
-- **Supervisor:** solo puede modificar `status` y `risk_level` (`ReportStatusSerializer`) — es como se gestiona el seguimiento de un hallazgo.
-- **Dueño del reporte (trabajador):** puede editar los datos originales del reporte (descripción, imagen, ubicación, etc.).
+Edita un reporte, pero lo que se puede cambiar depende de quién lo edite:
+- Si es **supervisor**, solo puede tocar `status` y `risk_level` — básicamente, gestionar el seguimiento del hallazgo, no reescribirlo.
+- Si es el **dueño** (el trabajador que lo creó), puede editar los datos originales (descripción, imagen, ubicación, etc.).
 
-**Body de ejemplo (supervisor actualizando estado y riesgo):**
+Ejemplo típico de un supervisor marcando un reporte como resuelto y bajándole el nivel de riesgo:
 ```json
 { "status": "resolved", "risk_level": "medium" }
 ```
 
-**Respuesta `200 OK`:** el reporte actualizado.
-
-**Respuesta `403 Forbidden`** (si alguien sin permiso intenta editar):
+Si alguien sin permiso intenta editar, recibe:
 ```json
 { "detail": "You do not have permission to perform this action." }
 ```
 
 #### `DELETE /api/reports/{id}/`
-Elimina un reporte. Permitido para el dueño del reporte o un supervisor.
-
-**Respuesta:** `204 No Content` (sin cuerpo)
+Borra un reporte. Lo puede hacer el dueño o un supervisor. Responde `204 No Content`, sin cuerpo.
 
 #### `GET /api/reports/stats/`
-Devuelve contadores agregados para las tarjetas KPI y los gráficos del dashboard. Los supervisores ven estadísticas globales; los trabajadores solo las de sus propios reportes.
+Devuelve los números que alimentan las tarjetas y los gráficos del dashboard (totales por estado y por nivel de riesgo). Igual que en el listado, un supervisor ve los números globales y un trabajador solo ve los suyos.
 
-**Respuesta `200 OK`:**
 ```json
 {
     "total": 23,
@@ -465,23 +447,16 @@ Devuelve contadores agregados para las tarjetas KPI y los gráficos del dashboar
 }
 ```
 
-### 🔔 Notificaciones
+### Notificaciones
 
 #### `GET /api/notifications/`
-Lista las notificaciones del usuario autenticado, de la más reciente a la más antigua. Solo devuelve las que tienen a ese usuario como `recipient`.
+Lista las notificaciones del usuario logueado, las más nuevas primero. Solo trae las que le pertenecen a él (las que tienen su usuario como `recipient`). Se le puede agregar `?unread=true` para que devuelva solo las que no se han leído.
 
-**Parámetros de consulta:**
-
-| Parámetro | Ejemplo | Descripción |
-|---|---|---|
-| `unread` | `?unread=true` | Si se incluye con valor `true`, devuelve solo las notificaciones no leídas |
-
-**Respuesta `200 OK`:**
 ```json
 [
     {
         "id": 18,
-        "message": "⚠️ Nuevo reporte de riesgo ALTO registrado por Juan Pérez. Zona: Sector Norte - Nivel 2. Descripción: Cable suelto cerca de la cinta transportadora",
+        "message": "Nuevo reporte de riesgo ALTO registrado por Juan Pérez. Zona: Sector Sur-Oeste. Descripción: Cable suelto cerca de la cinta transportadora",
         "level": "warning",
         "is_read": false,
         "report": 45,
@@ -493,43 +468,32 @@ Lista las notificaciones del usuario autenticado, de la más reciente a la más 
 ```
 
 #### `GET /api/notifications/unread-count/`
-Devuelve cuántas notificaciones sin leer tiene el usuario — útil para el badge de la campanita en la interfaz.
+Solo devuelve un número — cuántas notificaciones sin leer tiene el usuario. Es lo que usa el badge rojo de la campanita en el header.
 
-**Respuesta `200 OK`:**
 ```json
 { "unread": 4 }
 ```
 
 #### `PATCH /api/notifications/{id}/read/`
-Marca una notificación específica como leída.
-
-**Respuesta `200 OK`:**
+Marca como leída una notificación puntual.
 ```json
 { "message": "Notificación marcada como leída." }
 ```
 
-**Respuesta `404 Not Found`** (si la notificación no existe o no pertenece al usuario):
-```json
-{ "error": "Notificación no encontrada." }
-```
-
 #### `POST /api/notifications/read-all/`
-Marca todas las notificaciones sin leer del usuario autenticado como leídas.
-
-**Respuesta `200 OK`:**
+Marca todas las notificaciones del usuario como leídas de una sola vez.
 ```json
 { "message": "6 notificación(es) marcada(s) como leídas." }
 ```
 
-### 🎥 Cámaras
+### Cámaras
 
 #### `GET /api/cameras/`
-Lista las cámaras registradas en el sistema (zona, nombre, última captura, etc.).
+Lista las cámaras registradas (zona, nombre, última vez que mandaron una captura, etc.).
 
 #### `GET /api/cameras/{id}/captures/`
-Devuelve el historial de capturas analizadas por IA de una cámara específica.
+Devuelve el historial de capturas que esa cámara mandó, junto con el análisis de IA de cada una.
 
-**Respuesta `200 OK`:**
 ```json
 [
     {
@@ -545,20 +509,20 @@ Devuelve el historial de capturas analizadas por IA de una cámara específica.
 ```
 
 #### `POST /api/cameras/capture/`
-Endpoint interno que usa el microservicio FastAPI para enviar a Django el resultado del análisis de IA de una nueva captura. Si el riesgo es `high` o `critical`, dispara automáticamente notificaciones para todos los supervisores activos.
+Este es un endpoint "interno": no lo usa el frontend, sino el microservicio de FastAPI para avisarle a Django el resultado del análisis de cada captura. Si detecta riesgo alto o crítico, automáticamente se generan las notificaciones para los supervisores — el mismo mecanismo que con los reportes manuales, solo que disparado desde otro lugar.
 
 ---
 
-## Tecnologías utilizadas
+## Tecnologías que usamos
 
-| Capa | Tecnología |
+| Parte | Tecnología |
 |------|-----------|
-| Frontend | HTML5, Tailwind CSS, JavaScript vanilla |
+| Frontend | HTML5, Tailwind CSS, JavaScript puro (sin frameworks) |
 | API principal | Python 3.13, Django 6, Django REST Framework |
-| Microservicio IA | FastAPI, Uvicorn |
+| Microservicio de IA | FastAPI + Uvicorn |
 | Base de datos | PostgreSQL |
-| Almacenamiento imágenes | Cloudinary |
-| Autenticación | JWT (SimpleJWT) |
-| Producción API | Railway + Docker |
-| Producción IA | Render |
-| Producción Frontend | Netlify |
+| Imágenes | Cloudinary |
+| Autenticación | JWT con SimpleJWT |
+| Despliegue API | Railway (con Docker) |
+| Despliegue IA | Render (pendiente — el microservicio se prueba en local por ahora) |
+| Despliegue Frontend | Netlify |
