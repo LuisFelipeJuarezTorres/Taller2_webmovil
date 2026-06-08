@@ -5,24 +5,24 @@
 
 document.addEventListener("DOMContentLoaded", () => {
 
-    // ── Proteger la página ────────────────────────────────────────────────────
+    //Proteger la página 
     requireAuth();
 
-    // ── Referencias al DOM ────────────────────────────────────────────────────
+    // Referencias al DOM 
     const form       = document.getElementById("reporteFormulario");
     const imagenInput = document.getElementById("imagen");
     const previewImg  = document.getElementById("preview");
     const btnMapa     = document.getElementById("btnMapa");
     const mensajeEl   = document.getElementById("mensajeReporte");
 
-    // ── Mostrar nombre del usuario en el header ───────────────────────────────
+    // Mostrar nombre del usuario en el header 
     const user = getCurrentUser();
     if (user) {
         const nameEl = document.getElementById("userName");
         if (nameEl) nameEl.textContent = user.first_name || user.username;
     }
 
-    // ── Coordenadas guardadas desde mapa.html ─────────────────────────────────
+    // Coordenadas guardadas desde mapa.html 
     let coordenadas = null;
     const coordsGuardadas = localStorage.getItem("coordenadas");
     if (coordsGuardadas) {
@@ -35,7 +35,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    // ── Preview de imagen ─────────────────────────────────────────────────────
+    //  Preview de imagen 
     if (imagenInput && previewImg) {
         imagenInput.addEventListener("change", (e) => {
             const file = e.target.files[0];
@@ -48,14 +48,14 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // ── Botón ir al mapa ──────────────────────────────────────────────────────
+    // Botón ir al mapa 
     if (btnMapa) {
         btnMapa.addEventListener("click", () => {
             window.location.href = "mapa.html";
         });
     }
 
-    // ── Envío del formulario ──────────────────────────────────────────────────
+    //  Envío del formulario 
     if (!form) return;
 
     form.addEventListener("submit", async (e) => {

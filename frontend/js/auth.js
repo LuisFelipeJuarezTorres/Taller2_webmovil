@@ -3,7 +3,7 @@
  * Depende de api.js (debe cargarse antes en el HTML).
  */
 
-// ── Helpers de sesión (complementan api.js) ───────────────────────────────────
+// ── Helpers de sesión (complementan api.js) 
 
 function getCurrentUser() { return getUser(); }
 
@@ -17,7 +17,7 @@ document.querySelectorAll("#logout").forEach(btn =>
     btn.addEventListener("click", logout)
 );
 
-// ── Login (index.html) ────────────────────────────────────────────────────────
+// Login (index.html) 
 
 const loginForm = document.getElementById("loginForm");
 if (loginForm) {
@@ -53,7 +53,7 @@ if (loginForm) {
     });
 }
 
-// ── Registro (registro.html) ──────────────────────────────────────────────────
+// Registro (registro.html) 
 
 const registerForm = document.getElementById("registerForm");
 if (registerForm) {

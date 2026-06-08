@@ -3,10 +3,10 @@
  * Depende de: api.js, auth.js, Chart.js (CDN en dashboard.html).
  */
 
-// ── Proteger la página ────────────────────────────────────────────────────────
+// ── Proteger la página 
 requireAuth();
 
-// ── Mostrar datos del usuario en el header ────────────────────────────────────
+// ── Mostrar datos del usuario en el header 
 const user = getCurrentUser();
 if (user) {
     const nameEl = document.getElementById("userName");
@@ -15,7 +15,7 @@ if (user) {
     if (imgEl && user.foto) imgEl.src = user.foto;
 }
 
-// ── Colores para cada nivel de riesgo ─────────────────────────────────────────
+// ── Colores para cada nivel de riesgo 
 const RISK_COLORS = {
     low:      "#22c55e",   // verde
     medium:   "#f59e0b",   // amarillo
@@ -44,7 +44,7 @@ const STATUS_LABELS = {
     rejected:  "Rechazado"
 };
 
-// ── Cargar KPIs y gráficos ────────────────────────────────────────────────────
+// Cargar KPIs y gráficos 
 async function loadStats() {
     try {
         const stats = await apiGetStats();
@@ -65,7 +65,7 @@ async function loadStats() {
     }
 }
 
-// ── Gráfico de dona: por nivel de riesgo ──────────────────────────────────────
+// Gráfico de dona: por nivel de riesgo 
 function renderRiskChart(stats) {
     const ctx = document.getElementById("graficoRiesgo")?.getContext("2d");
     if (!ctx) return;
@@ -95,7 +95,7 @@ function renderRiskChart(stats) {
     });
 }
 
-// ── Gráfico de barras: por estado ─────────────────────────────────────────────
+// Gráfico de barras: por estado 
 function renderStatusChart(stats) {
     const ctx = document.getElementById("graficoTiempo")?.getContext("2d");
     if (!ctx) return;
@@ -124,7 +124,7 @@ function renderStatusChart(stats) {
     });
 }
 
-// ── Cargar lista de reportes (acepta filtros opcionales) ──────────────────────
+// Cargar lista de reportes (acepta filtros opcionales) 
 // filtros puede incluir: risk_level, status, created_after, created_before
 // (son los mismos parámetros que acepta el backend en /api/reports/?...)
 async function loadRecentReports(filtros = {}) {
@@ -151,7 +151,7 @@ async function loadRecentReports(filtros = {}) {
     }
 }
 
-// ── Leer los filtros seleccionados en el formulario y recargar la lista ───────
+// Leer los filtros seleccionados en el formulario y recargar la lista 
 function applyFilters() {
     const filtros = {};
 
@@ -169,7 +169,7 @@ function applyFilters() {
     loadRecentReports(filtros);
 }
 
-// ── Limpiar todos los filtros y volver a la lista sin filtrar ─────────────────
+// Limpiar todos los filtros y volver a la lista sin filtrar 
 function clearFilters() {
     document.getElementById("filtroRiesgo").value = "";
     document.getElementById("filtroEstado").value = "";
@@ -182,7 +182,7 @@ function clearFilters() {
 document.getElementById("btnFiltrar")?.addEventListener("click", applyFilters);
 document.getElementById("btnLimpiarFiltros")?.addEventListener("click", clearFilters);
 
-// ── Construir tarjeta de reporte ──────────────────────────────────────────────
+// Construir tarjeta de reporte 
 function buildReportCard(r) {
     const badgeColors = {
         low:      "bg-green-100 text-green-700",
@@ -216,7 +216,7 @@ function buildReportCard(r) {
     return div;
 }
 
-// ── Modal de detalle / edición de reporte ─────────────────────────────────────
+// Modal de detalle / edición de reporte 
 
 const modal              = document.getElementById("modalReporte");
 const modalEdicionPanel  = document.getElementById("modalEdicionSupervisor");
@@ -284,7 +284,7 @@ modal?.addEventListener("click", (e) => {
     if (e.target === modal) closeReportModal();
 });
 
-// ── Guardar cambios de estado / riesgo (solo supervisor) ──────────────────────
+// Guardar cambios de estado / riesgo (solo supervisor) 
 document.getElementById("btnGuardarCambiosReporte")?.addEventListener("click", async () => {
     if (!reporteActualId) return;
 
@@ -314,25 +314,131 @@ document.getElementById("btnGuardarCambiosReporte")?.addEventListener("click", a
     }
 });
 
-// ── Badge de notificaciones no leídas ────────────────────────────────────────
+// Badge de notificaciones no leídas (campanita del header) 
 async function loadNotificationBadge() {
     try {
         const { unread } = await apiGetUnreadCount();
+        const badge = document.getElementById("badgeNotificaciones");
+        if (!badge) return;
+
         if (unread > 0) {
-            // Agrega badge rojo al link del sidebar si existe
-            const navLinks = document.querySelectorAll("aside nav a");
-            navLinks.forEach(a => {
-                if (a.href.includes("dashboard")) {
-                    a.innerHTML += ` <span class="ml-1 bg-red-500 text-white text-xs rounded-full px-1">${unread}</span>`;
-                }
-            });
+            badge.textContent = unread > 99 ? "99+" : unread;
+            badge.classList.remove("hidden");
+        } else {
+            badge.classList.add("hidden");
         }
     } catch (_) {
         // No crítico — ignorar si falla
     }
 }
 
-// ── Iniciar ───────────────────────────────────────────────────────────────────
+// Panel / modal de notificaciones 
+
+const modalNotif      = document.getElementById("modalNotificaciones");
+const listaNotif      = document.getElementById("listaNotificaciones");
+
+const NOTIF_LEVEL_LABELS = {
+    info:     "Información",
+    warning:  "Advertencia",
+    danger:   "Crítico",
+    critical: "Crítico"
+};
+
+const NOTIF_LEVEL_COLORS = {
+    info:     "bg-blue-100 text-blue-700",
+    warning:  "bg-yellow-100 text-yellow-700",
+    danger:   "bg-red-100 text-red-700",
+    critical: "bg-red-100 text-red-700"
+};
+
+/** Abre el panel y carga la lista de notificaciones del usuario */
+async function openNotificationsModal() {
+    modalNotif.classList.remove("hidden");
+    listaNotif.innerHTML = '<p class="text-gray-400 text-sm text-center">Cargando...</p>';
+
+    try {
+        const data   = await apiGetNotifications();
+        const notifs = data.results ?? data;
+
+        listaNotif.innerHTML = "";
+
+        if (notifs.length === 0) {
+            listaNotif.innerHTML = '<p class="text-gray-400 text-sm text-center py-6">No tienes notificaciones.</p>';
+            return;
+        }
+
+        notifs.forEach(n => listaNotif.appendChild(buildNotificationItem(n)));
+
+    } catch (err) {
+        console.error("Error al cargar notificaciones:", err);
+        listaNotif.innerHTML = '<p class="text-red-400 text-sm text-center py-6">Error al cargar notificaciones.</p>';
+    }
+}
+
+/** Construye una tarjeta individual de notificación (clickeable si no está leída) */
+function buildNotificationItem(n) {
+    const leida       = n.is_read;
+    const levelClass  = NOTIF_LEVEL_COLORS[n.level] ?? "bg-gray-100 text-gray-700";
+    const levelLabel  = NOTIF_LEVEL_LABELS[n.level] ?? n.level;
+    const fecha       = new Date(n.created_at).toLocaleString("es-CL");
+
+    const div = document.createElement("div");
+    div.className = `p-3 rounded-lg border text-sm transition ${
+        leida
+            ? "bg-white border-gray-200 text-gray-500"
+            : "bg-light/30 border-secondary font-medium cursor-pointer hover:bg-light/50"
+    }`;
+
+    div.innerHTML = `
+        <div class="flex justify-between items-start gap-2">
+            <p class="flex-1">${n.message ?? "Notificación"}</p>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full whitespace-nowrap ${levelClass}">
+                ${levelLabel}
+            </span>
+        </div>
+        ${n.report_description ? `<p class="text-xs text-gray-400 mt-1">Reporte: ${n.report_description.slice(0, 60)}…</p>` : ""}
+        <div class="flex justify-between items-center mt-1">
+            <p class="text-xs text-gray-400">${fecha}</p>
+            ${leida ? '<span class="text-[10px] text-gray-400">Leída</span>' : '<span class="text-[10px] text-secondary font-bold">● Nueva — clic para marcar como leída</span>'}
+        </div>
+    `;
+
+    if (!leida) {
+        div.addEventListener("click", async () => {
+            try {
+                await apiMarkNotificationRead(n.id);
+                await Promise.all([loadNotificationBadge(), openNotificationsModal()]);
+            } catch (err) {
+                console.error("Error al marcar la notificación como leída:", err);
+            }
+        });
+    }
+
+    return div;
+}
+
+document.getElementById("btnNotificaciones")?.addEventListener("click", openNotificationsModal);
+
+document.getElementById("cerrarModalNotificaciones")?.addEventListener("click", () => {
+    modalNotif.classList.add("hidden");
+});
+
+// Cierra el panel si se hace clic fuera de la tarjeta blanca
+modalNotif?.addEventListener("click", (e) => {
+    if (e.target === modalNotif) modalNotif.classList.add("hidden");
+});
+
+// Botón "Marcar todas como leídas"
+document.getElementById("btnMarcarTodasLeidas")?.addEventListener("click", async () => {
+    try {
+        await apiMarkAllRead();
+        await Promise.all([loadNotificationBadge(), openNotificationsModal()]);
+    } catch (err) {
+        console.error("Error al marcar todas como leídas:", err);
+    }
+});
+
+// Iniciar 
 loadStats();
 loadRecentReports();
 loadNotificationBadge();
