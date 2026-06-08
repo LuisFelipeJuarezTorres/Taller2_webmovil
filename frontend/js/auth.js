@@ -115,9 +115,12 @@ if (registerForm) {
 
         try {
             await apiRegister(formData);
-            // Registro exitoso → llevar al login con mensaje
-            sessionStorage.setItem("registro_ok", "1");
-            window.location.href = "index.html";
+
+            // Registro exitoso: iniciamos sesion automaticamente con las
+            // credenciales recien creadas y vamos directo al dashboard
+            const data = await apiLogin(username, password);
+            saveSession(data);
+            window.location.href = "dashboard.html";
 
         } catch (err) {
             msg.textContent    = `Error: ${err.message}`;
@@ -126,15 +129,3 @@ if (registerForm) {
         }
     });
 }
-
-// Muestra mensaje de éxito si viene de un registro reciente
-window.addEventListener("DOMContentLoaded", () => {
-    if (sessionStorage.getItem("registro_ok")) {
-        const msg = document.getElementById("mensaje");
-        if (msg) {
-            msg.textContent  = "¡Cuenta creada! Inicia sesión.";
-            msg.className    = "text-green-500 text-sm mt-3 text-center";
-        }
-        sessionStorage.removeItem("registro_ok");
-    }
-});
