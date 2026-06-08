@@ -1,4 +1,4 @@
-# Sistema de Seguridad Minera
+# Sistema de Seguridad Minera | Eros Cortes, Luis Juarez, Lucas trujillo
 
 Proyecto del Taller 2: una aplicación web pensada para que los trabajadores de una faena minera puedan reportar condiciones de riesgo (cables sueltos, derrumbes, falta de equipo de protección, etc.) y para que los supervisores hagan seguimiento de esos reportes desde un panel centralizado. Además, hay un módulo de cámaras que analiza imágenes con IA y avisa automáticamente cuando detecta algo peligroso.
 
