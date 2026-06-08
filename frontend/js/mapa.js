@@ -1,3 +1,10 @@
+/** Genera una descripcion legible de la zona segun las coordenadas porcentuales */
+function obtenerDescripcionZona(x, y) {
+    const vertical   = y < 50 ? "Norte" : "Sur";
+    const horizontal = x < 50 ? "Oeste" : "Este";
+    return `Sector ${vertical}-${horizontal}`;
+}
+
 document.addEventListener("DOMContentLoaded", () => {
 
     const imagen = document.getElementById("mapaImagen");
@@ -16,14 +23,16 @@ document.addEventListener("DOMContentLoaded", () => {
         const xPercent = (x / rect.width) * 100;
         const yPercent = (y / rect.height) * 100;
 
-        coordenadas = { x: xPercent, y: yPercent };
+        const descripcion = obtenerDescripcionZona(xPercent, yPercent);
+
+        coordenadas = { x: xPercent, y: yPercent, descripcion };
 
         marker.style.left = x + "px";
         marker.style.top = y + "px";
         marker.classList.remove("hidden");
 
         coordsText.textContent =
-            `Coordenadas: X ${xPercent.toFixed(2)}% , Y ${yPercent.toFixed(2)}%`;
+            `Coordenadas: X ${xPercent.toFixed(2)}% , Y ${yPercent.toFixed(2)}% — ${descripcion}`;
     });
 
     document.getElementById("guardar").addEventListener("click", () => {

@@ -208,6 +208,17 @@
                 <p><span class="font-semibold text-primary">Estado actual:</span> <span id="modalEstadoActual"></span></p>
             </div>
 
+            <div id="modalMapaContainer" class="hidden">
+                <p class="text-sm font-semibold text-primary mb-2">Punto marcado en el mapa</p>
+                <div class="relative inline-block w-full">
+                    <img id="modalMapaImagen" src="assets/images/mapa_mina.png"
+                         class="w-full rounded-lg border">
+                    <div id="modalMapaMarcador"
+                         class="absolute w-4 h-4 bg-red-500 rounded-full border-2 border-white shadow transform -translate-x-1/2 -translate-y-1/2">
+                    </div>
+                </div>
+            </div>
+
 
             <div id="modalEdicionSupervisor" class="hidden border-t pt-4 space-y-3">
 

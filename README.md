@@ -256,39 +256,296 @@ Taller/
 
 ## API REST — Endpoints principales
 
-### Autenticación
+A continuación se documentan los endpoints más relevantes: método HTTP, parámetros que aceptan y ejemplos de petición/respuesta. Todas las rutas (excepto login y registro) requieren autenticación JWT enviando el header:
+
 ```
-POST /api/auth/login/       → iniciar sesión (devuelve token JWT)
-POST /api/auth/refresh/     → renovar token
+Authorization: Bearer <access_token>
 ```
 
-### Usuarios
-```
-POST  /api/users/           → registrar usuario
-GET   /api/users/me/        → ver mi perfil
-PATCH /api/users/profile/   → editar perfil
+### 🔑 Autenticación
+
+#### `POST /api/auth/login/`
+Inicia sesión y devuelve los tokens JWT junto con los datos del usuario.
+
+**Body (JSON):**
+```json
+{
+    "username": "AdminLuis",
+    "password": "********"
+}
 ```
 
-### Reportes
-```
-GET    /api/reports/         → listar reportes
-POST   /api/reports/         → crear reporte
-PATCH  /api/reports/{id}/    → editar reporte
-GET    /api/reports/stats/   → estadísticas
+**Respuesta `200 OK`:**
+```json
+{
+    "access": "eyJhbGciOiJIUzI1NiIs...",
+    "refresh": "eyJhbGciOiJIUzI1NiIs...",
+    "user": {
+        "id": 4,
+        "username": "AdminLuis",
+        "email": "luis@ejemplo.com",
+        "first_name": "Luis Felipe",
+        "last_name": "Juárez Torres",
+        "role": "supervisor",
+        "phone": null,
+        "foto": "https://res.cloudinary.com/.../foto.jpg",
+        "faena": "Mina Norte"
+    }
+}
 ```
 
-### Notificaciones
-```
-GET  /api/notifications/              → mis notificaciones
-GET  /api/notifications/unread-count/ → cantidad sin leer
-POST /api/notifications/read-all/     → marcar todas como leídas
+**Respuesta `401 Unauthorized`** (credenciales incorrectas):
+```json
+{ "detail": "No active account found with the given credentials" }
 ```
 
-### Cámaras
+#### `POST /api/auth/refresh/`
+Renueva el `access token` usando el `refresh token`.
+
+**Body:**
+```json
+{ "refresh": "eyJhbGciOiJIUzI1NiIs..." }
 ```
-GET /api/cameras/                  → listar cámaras
-GET /api/cameras/{id}/captures/    → historial de análisis de una cámara
+
+**Respuesta `200 OK`:**
+```json
+{ "access": "eyJhbGciOiJIUzI1NiIs..." }
 ```
+
+### 👤 Usuarios
+
+#### `POST /api/users/`
+Registra un nuevo usuario. No requiere autenticación. Acepta `multipart/form-data` (por la foto de perfil).
+
+**Parámetros (form-data):**
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `username` | string | Sí | Nombre de usuario para iniciar sesión |
+| `email` | string | Sí | Correo electrónico |
+| `password` | string | Sí | Mínimo 6 caracteres |
+| `first_name` | string | No | Nombre completo |
+| `role` | string | Sí | `worker` o `supervisor` |
+| `phone` | string | No | Teléfono de contacto |
+| `foto` | file | No | Imagen de perfil (jpg/png/webp) |
+| `faena` | string | No | Nombre de la faena/mina |
+
+**Respuesta `201 Created`:**
+```json
+{
+    "id": 12,
+    "username": "jperez",
+    "email": "jperez@ejemplo.com",
+    "first_name": "Juan Pérez",
+    "last_name": "",
+    "role": "worker",
+    "phone": null,
+    "foto": null,
+    "faena": null
+}
+```
+
+#### `GET /api/users/me/`
+Devuelve los datos del usuario autenticado. Requiere JWT. Misma estructura que el campo `user` del login.
+
+#### `PATCH /api/users/profile/`
+Edita el perfil del usuario autenticado.
+
+**Body de ejemplo (campos opcionales):**
+```json
+{ "first_name": "Juan Pérez Soto", "phone": "+56912345678" }
+```
+
+**Respuesta `200 OK`:** el usuario actualizado, mismo formato que `GET /api/users/me/`.
+
+### ⚠️ Reportes
+
+#### `GET /api/reports/`
+Lista los reportes, paginados de a 10. Los **trabajadores** ven solo los suyos; **supervisores y admins** ven todos (`get_queryset` filtra automáticamente según `request.user.role`).
+
+**Parámetros de consulta (query params, todos opcionales):**
+
+| Parámetro | Ejemplo | Descripción |
+|---|---|---|
+| `risk_level` | `?risk_level=high` | Filtra por nivel de riesgo: `low`, `medium`, `high`, `critical` |
+| `status` | `?status=pending` | Filtra por estado: `pending`, `in_review`, `resolved`, `rejected` |
+| `created_after` | `?created_after=2026-05-01` | Reportes creados desde esta fecha (incluida) |
+| `created_before` | `?created_before=2026-05-31` | Reportes creados hasta esta fecha (incluida) |
+| `worker` | `?worker=3` | Filtra por ID de trabajador (uso típico de supervisores) |
+| `ordering` | `?ordering=-created_at` | Ordena por `created_at`, `risk_level` o `status` (anteponer `-` para descendente) |
+| `page` | `?page=2` | Número de página del listado |
+
+**Ejemplo de petición combinando filtros:**
+```
+GET /api/reports/?risk_level=high&status=pending&ordering=-created_at
+```
+
+**Respuesta `200 OK`:**
+```json
+{
+    "count": 23,
+    "next": "https://taller2webmovil-production.up.railway.app/api/reports/?page=2",
+    "previous": null,
+    "results": [
+        {
+            "id": 45,
+            "worker": 7,
+            "worker_name": "Juan Pérez",
+            "description": "Cable suelto cerca de la cinta transportadora",
+            "image": "https://res.cloudinary.com/.../reporte45.jpg",
+            "location_x": 120,
+            "location_y": 80,
+            "location_desc": "Sector Norte - Nivel 2",
+            "risk_level": "high",
+            "risk_label": "Alto",
+            "status": "pending",
+            "status_label": "Pendiente",
+            "created_at": "2026-06-05T14:32:00Z",
+            "updated_at": "2026-06-05T14:32:00Z"
+        }
+    ]
+}
+```
+
+#### `POST /api/reports/`
+Crea un nuevo reporte. El campo `worker` se asigna automáticamente al usuario autenticado (no se envía en el body).
+
+**Body (multipart/form-data):**
+
+| Campo | Tipo | Obligatorio | Descripción |
+|---|---|---|---|
+| `description` | string | Sí | Descripción del hallazgo |
+| `image` | file | No | Imagen del hallazgo (máx. 5 MB; jpg, png o webp) |
+| `location_x`, `location_y` | número | No | Coordenadas seleccionadas en el mapa de la faena |
+| `location_desc` | string | No | Descripción textual de la ubicación |
+| `risk_level` | string | Sí | `low`, `medium`, `high` o `critical` |
+
+**Respuesta `201 Created`:** el reporte creado (mismo formato que un elemento de `results` en el listado).
+
+#### `GET /api/reports/{id}/`
+Devuelve el detalle completo de un reporte. Solo accesible para el dueño del reporte o un supervisor (`IsOwnerOrSupervisor`).
+
+#### `PATCH /api/reports/{id}/`
+Actualiza un reporte. El serializer que se usa cambia según el rol de quien edita:
+- **Supervisor:** solo puede modificar `status` y `risk_level` (`ReportStatusSerializer`) — es como se gestiona el seguimiento de un hallazgo.
+- **Dueño del reporte (trabajador):** puede editar los datos originales del reporte (descripción, imagen, ubicación, etc.).
+
+**Body de ejemplo (supervisor actualizando estado y riesgo):**
+```json
+{ "status": "resolved", "risk_level": "medium" }
+```
+
+**Respuesta `200 OK`:** el reporte actualizado.
+
+**Respuesta `403 Forbidden`** (si alguien sin permiso intenta editar):
+```json
+{ "detail": "You do not have permission to perform this action." }
+```
+
+#### `DELETE /api/reports/{id}/`
+Elimina un reporte. Permitido para el dueño del reporte o un supervisor.
+
+**Respuesta:** `204 No Content` (sin cuerpo)
+
+#### `GET /api/reports/stats/`
+Devuelve contadores agregados para las tarjetas KPI y los gráficos del dashboard. Los supervisores ven estadísticas globales; los trabajadores solo las de sus propios reportes.
+
+**Respuesta `200 OK`:**
+```json
+{
+    "total": 23,
+    "pending": 8,
+    "in_review": 5,
+    "resolved": 9,
+    "rejected": 1,
+    "low": 6,
+    "medium": 9,
+    "high": 6,
+    "critical": 2
+}
+```
+
+### 🔔 Notificaciones
+
+#### `GET /api/notifications/`
+Lista las notificaciones del usuario autenticado, de la más reciente a la más antigua. Solo devuelve las que tienen a ese usuario como `recipient`.
+
+**Parámetros de consulta:**
+
+| Parámetro | Ejemplo | Descripción |
+|---|---|---|
+| `unread` | `?unread=true` | Si se incluye con valor `true`, devuelve solo las notificaciones no leídas |
+
+**Respuesta `200 OK`:**
+```json
+[
+    {
+        "id": 18,
+        "message": "⚠️ Nuevo reporte de riesgo ALTO registrado por Juan Pérez. Zona: Sector Norte - Nivel 2. Descripción: Cable suelto cerca de la cinta transportadora",
+        "level": "warning",
+        "is_read": false,
+        "report": 45,
+        "report_description": "Cable suelto cerca de la cinta transportadora",
+        "report_risk": "high",
+        "created_at": "2026-06-05T14:32:05Z"
+    }
+]
+```
+
+#### `GET /api/notifications/unread-count/`
+Devuelve cuántas notificaciones sin leer tiene el usuario — útil para el badge de la campanita en la interfaz.
+
+**Respuesta `200 OK`:**
+```json
+{ "unread": 4 }
+```
+
+#### `PATCH /api/notifications/{id}/read/`
+Marca una notificación específica como leída.
+
+**Respuesta `200 OK`:**
+```json
+{ "message": "Notificación marcada como leída." }
+```
+
+**Respuesta `404 Not Found`** (si la notificación no existe o no pertenece al usuario):
+```json
+{ "error": "Notificación no encontrada." }
+```
+
+#### `POST /api/notifications/read-all/`
+Marca todas las notificaciones sin leer del usuario autenticado como leídas.
+
+**Respuesta `200 OK`:**
+```json
+{ "message": "6 notificación(es) marcada(s) como leídas." }
+```
+
+### 🎥 Cámaras
+
+#### `GET /api/cameras/`
+Lista las cámaras registradas en el sistema (zona, nombre, última captura, etc.).
+
+#### `GET /api/cameras/{id}/captures/`
+Devuelve el historial de capturas analizadas por IA de una cámara específica.
+
+**Respuesta `200 OK`:**
+```json
+[
+    {
+        "id": 102,
+        "camera": 3,
+        "image": "https://res.cloudinary.com/.../captura102.jpg",
+        "ai_result": { "detected_hazards": ["persona sin casco"], "confidence": 92.5 },
+        "risk_level": "high",
+        "confidence": 92.5,
+        "created_at": "2026-06-05T10:15:00Z"
+    }
+]
+```
+
+#### `POST /api/cameras/capture/`
+Endpoint interno que usa el microservicio FastAPI para enviar a Django el resultado del análisis de IA de una nueva captura. Si el riesgo es `high` o `critical`, dispara automáticamente notificaciones para todos los supervisores activos.
 
 ---
 

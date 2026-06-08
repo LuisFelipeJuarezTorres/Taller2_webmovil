@@ -22,17 +22,32 @@ document.addEventListener("DOMContentLoaded", () => {
         if (nameEl) nameEl.textContent = user.first_name || user.username;
     }
 
-    // Coordenadas guardadas desde mapa.html 
+    // Coordenadas guardadas desde mapa.html
     let coordenadas = null;
     const coordsGuardadas = localStorage.getItem("coordenadas");
     if (coordsGuardadas) {
         coordenadas = JSON.parse(coordsGuardadas);
         // Feedback visual: el botón del mapa muestra la ubicación elegida
         if (btnMapa) {
-            btnMapa.textContent = `📍 Ubicación: X ${coordenadas.x.toFixed(1)}%  Y ${coordenadas.y.toFixed(1)}%`;
+            const zona = coordenadas.descripcion ? ` — ${coordenadas.descripcion}` : "";
+            btnMapa.textContent = `📍 Ubicación: X ${coordenadas.x.toFixed(1)}%  Y ${coordenadas.y.toFixed(1)}%${zona}`;
             btnMapa.classList.remove("bg-light", "text-primary");
             btnMapa.classList.add("bg-green-100", "text-green-700");
         }
+    }
+
+    // Restaurar lo que el usuario ya habia escrito antes de ir al mapa
+    // (evita que el formulario se borre al navegar a mapa.html y volver)
+    const borradorGuardado = sessionStorage.getItem("borradorReporte");
+    if (borradorGuardado) {
+        try {
+            const borrador = JSON.parse(borradorGuardado);
+            if (borrador.descripcion) document.getElementById("descripcion").value = borrador.descripcion;
+            if (borrador.riesgo)      document.getElementById("Riesgo").value      = borrador.riesgo;
+        } catch (_) {
+            // Si el borrador esta corrupto, simplemente lo ignoramos
+        }
+        sessionStorage.removeItem("borradorReporte");
     }
 
     //  Preview de imagen 
@@ -48,9 +63,17 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // Botón ir al mapa 
+    // Botón ir al mapa
     if (btnMapa) {
         btnMapa.addEventListener("click", () => {
+            // Guardamos un borrador con lo ya escrito para no perderlo
+            // al navegar a mapa.html (la pagina se recarga por completo)
+            const borrador = {
+                descripcion: document.getElementById("descripcion").value,
+                riesgo:      document.getElementById("Riesgo").value
+            };
+            sessionStorage.setItem("borradorReporte", JSON.stringify(borrador));
+
             window.location.href = "mapa.html";
         });
     }
@@ -78,10 +101,13 @@ document.addEventListener("DOMContentLoaded", () => {
         formData.append("description", descripcion);
         formData.append("risk_level",  document.getElementById("Riesgo").value);
 
-        // Coordenadas del mapa — el modelo usa location_x y location_y
+        // Coordenadas del mapa — el modelo usa location_x, location_y y location_desc
         if (coordenadas) {
             formData.append("location_x", coordenadas.x.toFixed(2));
             formData.append("location_y", coordenadas.y.toFixed(2));
+            if (coordenadas.descripcion) {
+                formData.append("location_desc", coordenadas.descripcion);
+            }
         }
 
         // Imagen opcional

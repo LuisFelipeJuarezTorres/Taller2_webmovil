@@ -261,6 +261,17 @@ function fillReportModal(r) {
         img.classList.add("hidden");
     }
 
+    // Muestra el punto exacto marcado en el mapa de la faena (si el reporte tiene coordenadas)
+    const mapaContainer = document.getElementById("modalMapaContainer");
+    const mapaMarcador  = document.getElementById("modalMapaMarcador");
+    if (r.location_x != null && r.location_y != null) {
+        mapaContainer.classList.remove("hidden");
+        mapaMarcador.style.left = `${r.location_x}%`;
+        mapaMarcador.style.top  = `${r.location_y}%`;
+    } else {
+        mapaContainer.classList.add("hidden");
+    }
+
     // Solo el supervisor ve el panel para cambiar estado/riesgo
     if (user && user.role === "supervisor") {
         modalEdicionPanel.classList.remove("hidden");
