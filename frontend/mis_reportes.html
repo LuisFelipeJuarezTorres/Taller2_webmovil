@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mis Reportes - Monitoreo Seguridad</title>
+
+<script src="https://cdn.tailwindcss.com"></script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+
+<script>
+    tailwind.config = {
+        theme:{
+            extend:{
+                colors:{
+                    primary: "#0A2540",
+                    secondary: "#00B4D8",
+                    light: "#90E0EF"
+                },
+                fontFamily:{
+                    robotoCondensed: ['Roboto Condensed', 'sans-serif']
+                }
+            }
+        }
+    }
+</script>
+
+</head>
+
+<body class="bg-gray-100 font-robotoCondensed">
+    <div class="flex h-screen">
+
+        <aside class="w-64 bg-primary text-white flex flex-col">
+            <div class="p-6 text-2xl font-bold border-b border-gray-600">
+                Seguridad
+            </div>
+
+            <nav class="flex-1 p-4 space-y-2">
+                <a href="dashboard.html" class="block p-2 rounded-lg hover:bg-secondary">📊 Dashboard</a>
+                <a href="reportes.html" class="block p-2 rounded-lg hover:bg-secondary">⚠️ Reportar Hallazgo</a>
+                <a href="mis_reportes.html" class="block p-2 rounded-lg bg-secondary">📋 Mis Reportes</a>
+                <a href="mapa.html" class="block p-2 rounded-lg hover:bg-secondary">🗺️ Mapa</a>
+            </nav>
+
+            <div class="p-4 border-t border-gray-500">
+                <button id="logout"
+                class="w-full bg-red-500 py-2 rounded hover:bg-red-600 transition">
+                Cerrar sesión
+                </button>
+            </div>
+
+        </aside>
+
+        <div class="flex-1 flex flex-col">
+            <header class="bg-white shadow p-4 flex justify-between items-center">
+                <h1 class="text-xl font-bold text-primary" id="tituloPagina">
+                    Mis Reportes
+                </h1>
+                <span id="userName" class="text-sm text-gray-600"></span>
+            </header>
+
+            <main class="p-6 space-y-6 overflow-auto">
+
+                <div class="bg-white p-6 rounded-xl shadow">
+
+                    <p id="subtituloLista" class="text-sm text-gray-500 mb-4"></p>
+
+                    <div id="listaReportes" class="space-y-3">
+
+                    </div>
+
+                    <div class="flex justify-between items-center mt-6 pt-4 border-t">
+                        <button id="btnPaginaAnterior" type="button"
+                            class="bg-gray-200 text-gray-700 text-sm px-4 py-2 rounded-lg hover:bg-gray-300 transition disabled:opacity-40 disabled:cursor-not-allowed">
+                            ← Anterior
+                        </button>
+
+                        <span id="indicadorPagina" class="text-sm text-gray-500">Página 1</span>
+
+                        <button id="btnPaginaSiguiente" type="button"
+                            class="bg-secondary text-white text-sm px-4 py-2 rounded-lg hover:bg-cyan-600 transition disabled:opacity-40 disabled:cursor-not-allowed">
+                            Siguiente →
+                        </button>
+                    </div>
+
+                </div>
+
+            </main>
+
+        </div>
+    </div>
+
+
+    <div id="modalReporte"
+         class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+
+        <div class="bg-white rounded-xl shadow-lg w-full max-w-lg p-6 space-y-4 relative">
+
+            <button id="cerrarModal"
+                class="absolute top-3 right-4 text-gray-400 hover:text-gray-700 text-xl">
+                ✕
+            </button>
+
+            <h2 class="text-lg font-bold text-primary">Detalle del reporte</h2>
+
+            <img id="modalImagen" class="w-full h-48 object-cover rounded-lg hidden">
+
+            <div class="space-y-1 text-sm">
+                <p><span class="font-semibold text-primary">Descripción:</span> <span id="modalDescripcion"></span></p>
+                <p><span class="font-semibold text-primary">Trabajador:</span> <span id="modalTrabajador"></span></p>
+                <p><span class="font-semibold text-primary">Ubicación:</span> <span id="modalUbicacion"></span></p>
+                <p><span class="font-semibold text-primary">Fecha:</span> <span id="modalFecha"></span></p>
+                <p><span class="font-semibold text-primary">Riesgo actual:</span> <span id="modalRiesgoActual"></span></p>
+                <p><span class="font-semibold text-primary">Estado actual:</span> <span id="modalEstadoActual"></span></p>
+            </div>
+
+
+            <div id="modalEdicionSupervisor" class="hidden border-t pt-4 space-y-3">
+
+                <h3 class="text-sm font-bold text-primary">Actualizar reporte (supervisor)</h3>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs text-gray-500 mb-1">Nivel de riesgo</label>
+                        <select id="modalSelectRiesgo" class="w-full border rounded-lg p-2 text-sm">
+                            <option value="low">Bajo</option>
+                            <option value="medium">Medio</option>
+                            <option value="high">Alto</option>
+                            <option value="critical">Crítico</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs text-gray-500 mb-1">Estado</label>
+                        <select id="modalSelectEstado" class="w-full border rounded-lg p-2 text-sm">
+                            <option value="pending">Pendiente</option>
+                            <option value="in_review">En revisión</option>
+                            <option value="resolved">Resuelto</option>
+                            <option value="rejected">Rechazado</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button id="btnGuardarCambiosReporte"
+                    class="w-full bg-secondary text-white py-2 rounded-lg hover:bg-cyan-600 transition text-sm">
+                    Guardar cambios
+                </button>
+
+                <p id="modalMensaje" class="text-sm text-center"></p>
+            </div>
+
+        </div>
+    </div>
+
+<script src="js/api.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/misReportes.js"></script>
+</body>
+
+</html>
