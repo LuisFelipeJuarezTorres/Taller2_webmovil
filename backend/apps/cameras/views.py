@@ -6,7 +6,7 @@ from rest_framework.views import APIView
 
 from apps.notifications.models import Notification
 from apps.users.models import CustomUser
-from apps.users.permissions import IsSupervisor
+from apps.users.permissions import IsSupervisor, IsSupervisorOrAdmin
 from .models import Camera, CameraCapture
 from .serializers import (
     CameraSerializer,
@@ -29,27 +29,32 @@ class CameraListCreateView(generics.ListCreateAPIView):
     def get_permissions(self):
         if self.request.method == 'POST':
             return [permissions.IsAdminUser()]
-        return [permissions.IsAuthenticated()]
+        return [IsSupervisorOrAdmin()]
 
 
 class CameraDetailView(generics.RetrieveUpdateDestroyAPIView):
     """
-    GET    /api/cameras/{id}/  → detalle con conteo de capturas
-    PUT    /api/cameras/{id}/  → editar (admin)
-    DELETE /api/cameras/{id}/  → eliminar (admin)
+    GET    /api/cameras/{id}/  → detalle con conteo de capturas (supervisor o admin)
+    PUT    /api/cameras/{id}/  → editar (solo admin)
+    DELETE /api/cameras/{id}/  → eliminar (solo admin)
     """
-    queryset           = Camera.objects.all()
-    serializer_class   = CameraSerializer
-    permission_classes = [permissions.IsAdminUser]
+    queryset         = Camera.objects.all()
+    serializer_class = CameraSerializer
+
+    def get_permissions(self):
+        if self.request.method == 'GET':
+            return [IsSupervisorOrAdmin()]
+        return [permissions.IsAdminUser()]
 
 
 class CameraCaptureListView(generics.ListAPIView):
     """
     GET /api/cameras/{id}/captures/
     Lista el historial de capturas analizadas de una cámara específica.
+    Solo accesible para supervisores y admins.
     """
     serializer_class   = CameraCaptureSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [IsSupervisorOrAdmin]
 
     def get_queryset(self):
         return CameraCapture.objects.filter(

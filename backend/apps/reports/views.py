@@ -42,6 +42,17 @@ class ReportListCreateView(generics.ListCreateAPIView):
 
 # Detalle, Editar y Eliminar 
 
+# Transiciones de estado válidas — el flujo es unidireccional, no se puede retroceder
+VALID_STATUS_TRANSITIONS = {
+    'pending':   ['in_review', 'rejected'],
+    'in_review': ['resolved', 'rejected'],
+    'resolved':  [],
+    'rejected':  [],
+}
+
+RISK_LEVEL_ORDER = {'low': 1, 'medium': 2, 'high': 3, 'critical': 4}
+
+
 class ReportDetailView(generics.RetrieveUpdateDestroyAPIView):
     """
     GET    /api/reports/{id}/   → detalle completo
@@ -52,12 +63,53 @@ class ReportDetailView(generics.RetrieveUpdateDestroyAPIView):
     permission_classes = [permissions.IsAuthenticated, IsOwnerOrSupervisor]
 
     def get_serializer_class(self):
-        # Supervisores pueden cambiar status y risk_level con PATCH
         if self.request.method in ('PUT', 'PATCH') and self.request.user.role == 'supervisor':
             return ReportStatusSerializer
         if self.request.method in ('PUT', 'PATCH'):
             return ReportWriteSerializer
         return ReportReadSerializer
+
+    def update(self, request, *args, **kwargs):
+        reporte = self.get_object()
+
+        # Trabajador: solo puede editar si el reporte sigue en "pending"
+        if request.user.role == 'worker' and reporte.status != 'pending':
+            return Response(
+                {'detail': 'No puedes editar un reporte que ya está siendo revisado o cerrado.'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        # Trabajador: no puede bajar el nivel de riesgo (solo subir o mantener)
+        if request.user.role == 'worker':
+            nuevo_riesgo = request.data.get('risk_level')
+            if nuevo_riesgo and nuevo_riesgo != reporte.risk_level:
+                if RISK_LEVEL_ORDER.get(nuevo_riesgo, 0) < RISK_LEVEL_ORDER.get(reporte.risk_level, 0):
+                    return Response(
+                        {'detail': 'No puedes reducir el nivel de riesgo de un reporte.'},
+                        status=status.HTTP_403_FORBIDDEN
+                    )
+
+        # Supervisor: el estado solo puede avanzar, nunca retroceder
+        if request.user.role == 'supervisor':
+            nuevo_status = request.data.get('status')
+            if nuevo_status and nuevo_status != reporte.status:
+                transiciones_validas = VALID_STATUS_TRANSITIONS.get(reporte.status, [])
+                if nuevo_status not in transiciones_validas:
+                    return Response(
+                        {'detail': f'Transición inválida: "{reporte.status}" → "{nuevo_status}". '
+                                   f'Opciones válidas: {transiciones_validas or ["ninguna — el reporte está cerrado"]}.'},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
+
+        return super().update(request, *args, **kwargs)
+
+    def destroy(self, request, *args, **kwargs):
+        if not (request.user.is_staff or request.user.role == 'admin'):
+            return Response(
+                {'detail': 'Solo un administrador puede eliminar reportes.'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+        return super().destroy(request, *args, **kwargs)
 
 
 # Estadísticas para el Dashboard 

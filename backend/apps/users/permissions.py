@@ -19,6 +19,14 @@ class IsWorkerOrSupervisor(BasePermission):
         return request.user.is_authenticated and request.user.role in ('worker', 'supervisor')
 
 
+class IsSupervisorOrAdmin(BasePermission):
+    """Supervisores o administradores (is_staff). Usada para endpoints de monitoreo."""
+    def has_permission(self, request, view):
+        return request.user.is_authenticated and (
+            request.user.role in ('supervisor', 'admin') or request.user.is_staff
+        )
+
+
 class IsOwnerOrSupervisor(BasePermission):
     """El dueño del objeto o un supervisor pueden acceder."""
     def has_object_permission(self, request, view, obj):

@@ -277,6 +277,7 @@ function fillReportModal(r) {
         modalEdicionPanel.classList.remove("hidden");
         document.getElementById("modalSelectRiesgo").value = r.risk_level;
         document.getElementById("modalSelectEstado").value = r.status;
+        document.getElementById("modalNotaSupervisor").value = r.supervisor_notes ?? "";
     } else {
         modalEdicionPanel.classList.add("hidden");
     }
@@ -301,14 +302,16 @@ document.getElementById("btnGuardarCambiosReporte")?.addEventListener("click", a
 
     const nuevoRiesgo = document.getElementById("modalSelectRiesgo").value;
     const nuevoEstado = document.getElementById("modalSelectEstado").value;
+    const nota        = document.getElementById("modalNotaSupervisor").value.trim();
 
     modalMensaje.textContent = "Guardando...";
     modalMensaje.className   = "text-sm text-center text-gray-500";
 
     try {
         await apiUpdateReport(reporteActualId, {
-            risk_level: nuevoRiesgo,
-            status:     nuevoEstado
+            risk_level:       nuevoRiesgo,
+            status:           nuevoEstado,
+            supervisor_notes: nota,
         });
 
         modalMensaje.textContent = "Reporte actualizado correctamente.";

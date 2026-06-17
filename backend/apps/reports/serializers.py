@@ -48,6 +48,7 @@ class ReportReadSerializer(serializers.ModelSerializer):
             'location_x', 'location_y', 'location_desc',
             'risk_level', 'risk_label',
             'status', 'status_label',
+            'supervisor_notes',
             'created_at', 'updated_at',
         ]
 
@@ -62,7 +63,7 @@ class ReportStatusSerializer(serializers.ModelSerializer):
 
     class Meta:
         model  = Report
-        fields = ['status', 'risk_level']
+        fields = ['status', 'risk_level', 'supervisor_notes']
 
 
 # Dashboard stats 

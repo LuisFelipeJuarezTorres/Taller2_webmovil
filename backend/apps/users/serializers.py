@@ -16,6 +16,9 @@ class RegisterSerializer(serializers.ModelSerializer):
         password = validated_data.pop('password')
         user = CustomUser(**validated_data)
         user.set_password(password)
+        # Los admins necesitan is_staff para que IsAdminUser y /admin/ funcionen
+        if user.role == 'admin':
+            user.is_staff = True
         user.save()
         return user
 
@@ -26,7 +29,7 @@ class UserSerializer(serializers.ModelSerializer):
         model  = CustomUser
         fields = ['id', 'username', 'email', 'first_name', 'last_name',
                   'role', 'phone', 'foto', 'faena']
-        read_only_fields = ['id', 'username', 'email']
+        read_only_fields = ['id', 'username', 'email', 'role']
 
 
 class CustomTokenSerializer(TokenObtainPairSerializer):
